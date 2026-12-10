@@ -46,9 +46,11 @@
   }
   .wrap{ max-width:620px; margin:0 auto; display:flex; flex-direction:column; gap:8px; }
   .mono{ font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; font-variant-numeric:tabular-nums; }
+  /* hidden 은 어디서든 확실히 감춘다 (버튼·페이지 전환) */
+  [hidden]{ display:none !important; }
 
   /* ── 머리 ── */
-  header{ display:flex; align-items:center; gap:8px; min-width:0; padding:2px 1px 0; }
+  header{ display:flex; align-items:center; gap:7px; min-width:0; padding:2px 1px 0; }
   .mark{
     flex:none; width:30px; height:30px; border-radius:7px; background:var(--brand); color:var(--brand-ink);
     display:grid; place-items:center; font-size:10px; font-weight:800; letter-spacing:-0.03em; line-height:1;
@@ -62,12 +64,14 @@
     flex:none; width:15px; height:15px; border-radius:50%;
     border:2px solid var(--line); border-top-color:var(--brand); animation:spin 700ms linear infinite;
   }
-  .spin[hidden]{ display:none; }
   @keyframes spin{ to{ transform:rotate(360deg); } }
   @media (prefers-reduced-motion: reduce){ .spin{ animation-duration:2.4s; } }
   .brand{ min-width:0; }
-  .brand h1{ margin:0; font-size:16.5px; font-weight:800; letter-spacing:-0.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .brand p{ margin:1px 0 0; font-size:11.5px; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .brand .app-name{
+    margin:0; font-size:10.5px; font-weight:700; color:var(--ink3);
+    letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .brand h1{ margin:1px 0 0; font-size:17px; font-weight:800; letter-spacing:-0.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .grow{ flex:1 1 auto; min-width:0; }
   .icon-btn{
     flex:none; appearance:none; border:1px solid var(--line); background:var(--card); color:var(--ink2);
@@ -75,6 +79,17 @@
     white-space:nowrap; cursor:pointer; box-shadow:var(--shadow);
   }
   .icon-btn:active{ transform:translateY(1px); }
+  .icon-btn.back{
+    background:var(--brand); border-color:var(--brand); color:var(--brand-ink);
+    font-weight:800; padding:7px 9px;
+  }
+  .srcline{
+    margin:-2px 1px 0; font-size:10.5px; color:var(--ink3);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  /* ── 페이지 ── */
+  .page{ display:flex; flex-direction:column; gap:8px; min-width:0; }
 
   /* ── 요약 3칸 ── */
   .sums{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
@@ -82,7 +97,7 @@
     min-width:0; background:var(--card); border:1px solid var(--line); border-radius:10px;
     padding:8px 9px 7px; box-shadow:var(--shadow);
   }
-  .sum .k{ display:block; font-size:11.5px; color:var(--ink3); white-space:nowrap; letter-spacing:0; }
+  .sum .k{ display:block; font-size:11.5px; color:var(--ink3); white-space:nowrap; letter-spacing:0; overflow:hidden; text-overflow:ellipsis; }
   .sum .v{ display:block; margin-top:1px; font-size:clamp(17px,5vw,21px); font-weight:700; letter-spacing:-0.03em; line-height:1.15; white-space:nowrap; }
   .sum .v small{ font-size:11.5px; font-weight:600; color:var(--ink2); margin-left:1px; }
   .sum .s{ display:block; margin-top:1px; font-size:11.5px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -90,6 +105,50 @@
   .sum.done .v{ color:var(--done); }
   .sum.wait{ border-color:var(--wait-line); background:var(--wait-bg); }
   .sum.wait .v{ color:var(--wait); }
+
+  /* ── 어제 vs 오늘 ── */
+  .cmp{
+    background:var(--card); border:1px solid var(--line); border-radius:11px;
+    padding:10px 11px 9px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:6px;
+  }
+  .cmp-top{ display:flex; align-items:center; gap:6px; min-width:0; }
+  .cmp-top .t{ font-size:12px; font-weight:800; color:var(--ink2); white-space:nowrap; }
+  .cmp-top .r{
+    margin-left:auto; flex:none; font-size:10.5px; font-weight:700; color:var(--ink3);
+    border:1px solid var(--line); border-radius:4px; padding:0 4px; white-space:nowrap;
+  }
+  .cmp-diff{ font-size:clamp(20px,5.8vw,25px); font-weight:800; letter-spacing:-0.03em; line-height:1.1; white-space:nowrap; }
+  .cmp-diff.up{ color:var(--done); }
+  .cmp-diff.down{ color:var(--accent); }
+  .cmp-diff.same{ color:var(--ink2); font-size:clamp(16px,4.8vw,20px); }
+  .cmp-note{ font-size:11.5px; color:var(--ink3); word-break:keep-all; }
+  .cmp-cols{ display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  .cc{
+    display:flex; flex-direction:column; gap:1px; min-width:0;
+    background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:6px 8px;
+  }
+  .cc.today{ border-color:var(--brand); }
+  .cc .cl{ font-size:11px; font-weight:700; color:var(--ink3); white-space:nowrap; }
+  .cc .cv{ font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cc.today .cv{ color:var(--brand); }
+  .cc .cn{ font-size:11px; color:var(--ink3); white-space:nowrap; }
+  .cmp-sub{
+    font-size:11.5px; line-height:1.45; color:var(--ink2); word-break:keep-all;
+    border-top:1px dashed var(--line); padding-top:5px;
+  }
+
+  /* ── 지점 관리하기 (2페이지로) ── */
+  .go-btn{
+    width:100%; display:flex; align-items:center; gap:10px; text-align:left; font-family:inherit;
+    background:var(--brand); color:var(--brand-ink); border:0; border-radius:12px;
+    padding:12px 14px; min-height:60px; cursor:pointer;
+    box-shadow:0 10px 22px -16px rgba(15,118,110,.95), var(--shadow);
+  }
+  .go-btn:active{ transform:translateY(1px); }
+  .go-btn .go-body{ display:flex; flex-direction:column; gap:2px; flex:1 1 auto; min-width:0; }
+  .go-btn .go-t{ font-size:17.5px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; }
+  .go-btn .go-s{ font-size:11.5px; opacity:.85; line-height:1.35; word-break:keep-all; }
+  .go-btn .go-c{ flex:none; font-size:24px; line-height:1; opacity:.85; }
 
   /* ── 접이식 패널 ── */
   .panel{ background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; }
@@ -106,7 +165,6 @@
   }
   .badge.ready{ background:var(--done-bg); color:var(--done); border-color:var(--done-line); }
   .panel-body{ padding:9px 10px 10px; display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--line); }
-  .panel-body[hidden]{ display:none; }
   .note{ margin:0; font-size:12px; line-height:1.5; color:var(--ink2); word-break:keep-all; }
   .note b{ color:var(--ink); }
   .banner{
@@ -175,7 +233,6 @@
     display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;
     background:var(--card); border:1px solid var(--ink); border-radius:10px; padding:7px 9px;
   }
-  .branchBar[hidden]{ display:none; }
   .branchBar .bname{ font-size:14px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; }
   .branchBar .bsub{ font-size:11.5px; color:var(--ink2); white-space:nowrap; }
   .branchBar .bsub b{ color:var(--done); }
@@ -230,7 +287,6 @@
   .result{ font-size:12.5px; line-height:1.5; padding:7px 8px; border-radius:8px; border:1px solid var(--line); background:var(--paper); word-break:keep-all; }
   .result.ok{ border-color:var(--done-line); background:var(--done-bg); color:var(--done); }
   .result.no{ border-color:var(--wait-line); background:var(--wait-bg); color:var(--wait); }
-  .result[hidden]{ display:none; }
 
   /* ── 토스트 ── */
   .toast{
@@ -238,7 +294,6 @@
     max-width:min(92vw,420px); background:var(--ink); color:var(--card); font-size:12.5px; line-height:1.45;
     padding:8px 12px; border-radius:9px; box-shadow:0 10px 24px -14px #000; z-index:20; word-break:keep-all;
   }
-  .toast[hidden]{ display:none; }
 
   /* ── 비밀번호 잠금 화면 ── */
   .wrap[hidden]{ display:none; }
@@ -247,7 +302,6 @@
     display:flex; overflow-y:auto; -webkit-overflow-scrolling:touch;
     padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
   }
-  .lock[hidden]{ display:none; }
   .lockbox{
     width:100%; max-width:330px; margin:auto; background:var(--card); border:1px solid var(--line);
     border-radius:14px; padding:22px 18px 18px; box-shadow:var(--shadow);
@@ -263,7 +317,6 @@
     color:var(--accent); background:rgba(192,57,43,.08); border:1px solid rgba(192,57,43,.3);
     border-radius:8px; padding:7px 9px;
   }
-  .lockmsg[hidden]{ display:none; }
 
   @media (min-width:700px){
     body{ padding:calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
@@ -278,95 +331,135 @@
 <div class="wrap" id="wrap">
 
   <header>
-    <div class="mark">로젠</div>
+    <button class="icon-btn back" id="btnBackHome" type="button" hidden>← 오늘 요약</button>
+    <div class="mark" id="topMark">로젠</div>
     <div class="brand grow">
-      <h1>로젠택배 입금관리</h1>
-      <p id="srcLine">불러오는 중…</p>
+      <p class="app-name">로젠택배 입금관리</p>
+      <h1 id="pageTitle">오늘</h1>
     </div>
     <span class="spin" id="spin" aria-hidden="true" hidden></span>
     <button class="icon-btn" id="btnRefresh" type="button">새로고침</button>
     <button class="icon-btn" id="btnLock" type="button" title="비밀번호 잠그기" aria-label="비밀번호 잠그기">잠금</button>
   </header>
+  <p class="srcline" id="srcLine">불러오는 중…</p>
 
-  <section class="sums" aria-label="요약">
-    <div class="sum">
-      <span class="k">총 접수</span>
-      <strong class="v" id="sAllN">–<small>건</small></strong>
-      <span class="s mono" id="sAllA">–</span>
-    </div>
-    <div class="sum done">
-      <span class="k">입금완료</span>
-      <strong class="v" id="sDoneN">–<small>건</small></strong>
-      <span class="s mono" id="sDoneA">–</span>
-    </div>
-    <div class="sum wait">
-      <span class="k">입금대기</span>
-      <strong class="v" id="sWaitN">–<small>건</small></strong>
-      <span class="s mono" id="sWaitA">–</span>
-    </div>
-  </section>
+  <!-- ───── 1페이지: 오늘 요약 ───── -->
+  <section class="page" id="pageHome" aria-label="오늘 요약">
 
-  <section class="panel">
-    <button class="panel-head" id="panelToggle" type="button" aria-expanded="false" aria-controls="panelBody">
-      <span class="lbl">카뱅 알림 테스트 / 미매칭 확인</span>
-      <span class="badge" id="panelBadge">확인</span>
-      <span class="chev" id="panelChev">▾</span>
+    <section class="sums" aria-label="오늘 요약 숫자">
+      <div class="sum">
+        <span class="k">총 접수</span>
+        <strong class="v" id="sAllN">–<small>건</small></strong>
+        <span class="s mono" id="sAllA">–</span>
+      </div>
+      <div class="sum done">
+        <span class="k">입금완료</span>
+        <strong class="v" id="sDoneN">–<small>건</small></strong>
+        <span class="s mono" id="sDoneA">–</span>
+      </div>
+      <div class="sum wait">
+        <span class="k">입금대기</span>
+        <strong class="v" id="sWaitN">–<small>건</small></strong>
+        <span class="s mono" id="sWaitA">–</span>
+      </div>
+    </section>
+
+    <section class="cmp" aria-label="어제와 오늘 비교">
+      <div class="cmp-top">
+        <span class="t">어제와 오늘</span>
+        <span class="r">총 접수 금액 기준</span>
+      </div>
+      <div class="cmp-diff" id="cmpDiff">–</div>
+      <div class="cmp-note" id="cmpNote">어제와 오늘 총 접수 금액 차이예요.</div>
+      <div class="cmp-cols">
+        <div class="cc">
+          <span class="cl">어제</span>
+          <b class="cv mono" id="cmpYestA">–</b>
+          <span class="cn" id="cmpYestN">–</span>
+        </div>
+        <div class="cc today">
+          <span class="cl">오늘</span>
+          <b class="cv mono" id="cmpTodayA">–</b>
+          <span class="cn" id="cmpTodayN">–</span>
+        </div>
+      </div>
+      <div class="cmp-sub" id="cmpDone">입금완료 기준 · 어제 – → 오늘 –</div>
+    </section>
+
+    <button class="go-btn" id="btnGoBranches" type="button">
+      <span class="go-body">
+        <b class="go-t">지점 관리하기</b>
+        <span class="go-s">층·지점을 눌러 입금자를 확인하고 입금완료로 바꿔요</span>
+      </span>
+      <span class="go-c" aria-hidden="true">›</span>
     </button>
-    <div class="panel-body" id="panelBody" hidden>
-      <div id="bannerBox"></div>
 
-      <div class="field">
-        <input type="text" id="pushText" placeholder="[카카오뱅크] 입금 22,000원 홍길동" autocomplete="off" enterkeyhint="send">
-        <button class="btn solid" id="btnPush" type="button">매칭 테스트</button>
+    <section class="panel">
+      <button class="panel-head" id="panelToggle" type="button" aria-expanded="false" aria-controls="panelBody">
+        <span class="lbl">카뱅 알림 테스트 / 미매칭 확인</span>
+        <span class="badge" id="panelBadge">확인</span>
+        <span class="chev" id="panelChev">▾</span>
+      </button>
+      <div class="panel-body" id="panelBody" hidden>
+        <div id="bannerBox"></div>
+
+        <div class="field">
+          <input type="text" id="pushText" placeholder="[카카오뱅크] 입금 22,000원 홍길동" autocomplete="off" enterkeyhint="send">
+          <button class="btn solid" id="btnPush" type="button">매칭 테스트</button>
+        </div>
+        <div class="result" id="pushResult" hidden></div>
+
+        <div>
+          <div class="lbl-row"><span class="t" id="uHead">미매칭 알림</span></div>
+          <div class="ulist" id="uList"></div>
+          <button class="btn ghost" id="btnClearU" type="button" style="margin-top:6px">미매칭 비우기</button>
+        </div>
+
+        <p class="note">
+          안드로이드에서 <b>MacroDroid</b> 로 카카오뱅크 알림을 받아 이 주소로 POST 하면 자동으로 맞춰집니다.
+          (본문 예: <span class="mono">{&quot;action&quot;:&quot;bank_push&quot;,&quot;text&quot;:&quot;알림 원문&quot;}</span>)<br>
+          <span class="mono" id="urlNote" style="word-break:break-all">…</span>
+        </p>
       </div>
-      <div class="result" id="pushResult" hidden></div>
-
-      <div>
-        <div class="lbl-row"><span class="t" id="uHead">미매칭 알림</span></div>
-        <div class="ulist" id="uList"></div>
-        <button class="btn ghost" id="btnClearU" type="button" style="margin-top:6px">미매칭 비우기</button>
-      </div>
-
-      <p class="note">
-        안드로이드에서 <b>MacroDroid</b> 로 카카오뱅크 알림을 받아 이 주소로 POST 하면 자동으로 맞춰집니다.
-        (본문 예: <span class="mono">{&quot;action&quot;:&quot;bank_push&quot;,&quot;text&quot;:&quot;알림 원문&quot;}</span>)<br>
-        <span class="mono" id="urlNote" style="word-break:break-all">…</span>
-      </p>
-    </div>
+    </section>
   </section>
 
-  <div class="filters">
-    <div class="seg" role="group" aria-label="입금상태 필터">
-      <button type="button" data-status="all" aria-pressed="true">전체</button>
-      <button type="button" data-status="wait" aria-pressed="false">입금대기만</button>
-      <button type="button" data-status="done" aria-pressed="false">입금완료만</button>
-    </div>
+  <!-- ───── 2페이지: 지점별 입금자 확인·관리 ───── -->
+  <section class="page" id="pageBranches" aria-label="지점 관리" hidden>
 
-    <div class="lbl-row"><span class="t">층</span></div>
-    <div class="chips" id="floorChips"></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="입금상태 필터">
+        <button type="button" data-status="all" aria-pressed="true">전체</button>
+        <button type="button" data-status="wait" aria-pressed="false">입금대기만</button>
+        <button type="button" data-status="done" aria-pressed="false">입금완료만</button>
+      </div>
 
-    <div class="lbl-row"><span class="t">지점</span><span class="r" id="branchHint">지점을 누르면 그 지점 내역만 봐요</span></div>
-    <div class="chips" id="branchChips"></div>
+      <div class="lbl-row"><span class="t">층</span></div>
+      <div class="chips" id="floorChips"></div>
 
-    <input type="search" id="q" placeholder="입금자명 · 지점 검색" autocomplete="off">
+      <div class="lbl-row"><span class="t">지점</span><span class="r" id="branchHint">지점을 누르면 그 지점 내역만 봐요</span></div>
+      <div class="chips" id="branchChips"></div>
 
-    <div class="lbl-row"><span class="t">기간</span><span class="r" id="periodSpan">–</span></div>
-    <div class="chips" id="quickChips"></div>
-    <div class="dateRow">
-      <input type="date" id="dFrom" aria-label="시작일">
-      <span class="tilde">~</span>
-      <input type="date" id="dTo" aria-label="종료일">
-      <div class="btns">
-        <button class="btn ghost" id="btnReset" type="button">초기화</button>
+      <input type="search" id="q" placeholder="입금자명 · 지점 검색" autocomplete="off">
+
+      <div class="lbl-row"><span class="t">기간</span><span class="r" id="periodSpan">–</span></div>
+      <div class="chips" id="quickChips"></div>
+      <div class="dateRow">
+        <input type="date" id="dFrom" aria-label="시작일">
+        <span class="tilde">~</span>
+        <input type="date" id="dTo" aria-label="종료일">
+        <div class="btns">
+          <button class="btn ghost" id="btnReset" type="button">초기화</button>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="branchBar" id="branchBar" hidden></div>
+    <div class="branchBar" id="branchBar" hidden></div>
 
-  <div class="count" id="listCount"></div>
-  <div class="count" id="partialNote" style="color:var(--wait)" hidden></div>
-  <div class="list" id="list"></div>
+    <div class="count" id="listCount"></div>
+    <div class="count" id="partialNote" style="color:var(--wait)" hidden></div>
+    <div class="list" id="list"></div>
+  </section>
 </div>
 
 <div class="toast" id="toast" hidden></div>
@@ -419,6 +512,8 @@
   var S = {
     rows: [], unmatched: [], ready: false, source: "", note: "",
     loading: true, err: "", errKind: "", stale: false,
+    /* page: "home"(1페이지 오늘 요약) / "branches"(2페이지 지점 관리) */
+    page: "home",
     status: "all", floor: "전체", branch: "", q: "",
     from: "", to: "", quick: "today", partial: false,
     busy: {}, toast: null, clearArmed: false, clearTimer: null,
@@ -429,6 +524,11 @@
   var el = {
     src: $("srcLine"), sAllN: $("sAllN"), sAllA: $("sAllA"),
     sDoneN: $("sDoneN"), sDoneA: $("sDoneA"), sWaitN: $("sWaitN"), sWaitA: $("sWaitA"),
+    pageHome: $("pageHome"), pageBranches: $("pageBranches"), pageTitle: $("pageTitle"),
+    btnGoBranches: $("btnGoBranches"), btnBackHome: $("btnBackHome"), topMark: $("topMark"),
+    cmpDiff: $("cmpDiff"), cmpNote: $("cmpNote"),
+    cmpYestA: $("cmpYestA"), cmpYestN: $("cmpYestN"),
+    cmpTodayA: $("cmpTodayA"), cmpTodayN: $("cmpTodayN"), cmpDone: $("cmpDone"),
     panelToggle: $("panelToggle"), panelBody: $("panelBody"), panelBadge: $("panelBadge"), panelChev: $("panelChev"),
     banner: $("bannerBox"), pushText: $("pushText"), btnPush: $("btnPush"), pushResult: $("pushResult"),
     uHead: $("uHead"), uList: $("uList"), btnClearU: $("btnClearU"),
@@ -505,6 +605,11 @@
     var m = Number(p[1]), d = Number(p[2]);
     var w = new Date(Number(p[0]), m - 1, d).getDay();
     return m + "월 " + d + "일 <span class=\"w\">(" + WEEKDAY[w] + ")</span>";
+  }
+  /* 1페이지 제목용: 오늘 · 12월 10일 (목) */
+  function todayTitle(){
+    var t = today();
+    return "오늘 · " + (t.getMonth() + 1) + "월 " + t.getDate() + "일 (" + WEEKDAY[t.getDay()] + ")";
   }
 
   var REASON = {
@@ -599,6 +704,7 @@
         applyData(d);
         S.ready = true; S.err = ""; S.errKind = ""; S.stale = false;
         if (S.quick) applyQuick(S.quick);
+        setPage("home");
         render();
         toast("비밀번호가 맞았어요. 오늘 내역을 불러왔어요.");
       } else if (d && d.error === "invalid_secret"){
@@ -618,6 +724,18 @@
     S.loading = !!on;
     if (el.spin) el.spin.hidden = !on;
     el.btnRefresh.disabled = !!on;
+  }
+
+  /* ── 페이지 전환 (1페이지 오늘 요약 ↔ 2페이지 지점 관리) ── */
+  function setPage(p){
+    S.page = p === "branches" ? "branches" : "home";
+    var onBranches = S.page === "branches";
+    if (el.pageHome) el.pageHome.hidden = onBranches;
+    if (el.pageBranches) el.pageBranches.hidden = !onBranches;
+    if (el.btnBackHome) el.btnBackHome.hidden = !onBranches;
+    if (el.topMark) el.topMark.hidden = onBranches;
+    if (el.pageTitle) el.pageTitle.textContent = onBranches ? "지점 관리" : todayTitle();
+    try{ window.scrollTo(0, 0); }catch(e){}
   }
 
   /* ── 기간 ── */
@@ -683,9 +801,25 @@
     return out;
   }
 
+  /* 한 날짜의 합계 (1페이지는 언제나 '오늘' 기준으로 계산한다) */
+  function dayTotals(day){
+    var out = { n: 0, a: 0, done: 0, doneA: 0, wait: 0, waitA: 0 };
+    for (var i = 0; i < S.rows.length; i++){
+      var r = S.rows[i];
+      if (dayKey(r.date) !== day) continue;
+      var t = Number(r.total) || 0;
+      out.n++; out.a += t;
+      if (r.status === DONE){ out.done++; out.doneA += t; }
+      else { out.wait++; out.waitA += t; }
+    }
+    return out;
+  }
+
   /* ── 그리기 ── */
   function render(){
+    if (el.pageTitle) el.pageTitle.textContent = S.page === "branches" ? "지점 관리" : todayTitle();
     renderSummary();
+    renderCompare();
     renderBanner();
     renderUnmatched();
     renderFloorChips();
@@ -705,6 +839,7 @@
     el.panelBadge.className = "badge" + (S.ready && !S.unmatched.length ? " ready" : "");
   }
 
+  /* 1페이지 요약: 언제나 '오늘' 하루 (2페이지 기간 필터와 무관) */
   function renderSummary(){
     if (!S.rows.length && !S.ready){
       el.sAllN.innerHTML = "–<small>건</small>"; el.sAllA.textContent = "–";
@@ -712,20 +847,44 @@
       el.sWaitN.innerHTML = "–<small>건</small>"; el.sWaitA.textContent = "–";
       return;
     }
-    var period = [];
-    for (var i = 0; i < S.rows.length; i++) if (inPeriod(S.rows[i])) period.push(S.rows[i]);
-    var done = 0, wait = 0, doneA = 0, waitA = 0, allA = 0;
-    for (var j = 0; j < period.length; j++){
-      var t = Number(period[j].total) || 0;
-      allA += t;
-      if (period[j].status === DONE){ done++; doneA += t; } else { wait++; waitA += t; }
+    var t = dayTotals(ymd(today()));
+    el.sAllN.innerHTML = nums(t.n) + "<small>건</small>";
+    el.sAllA.textContent = won(t.a);
+    el.sDoneN.innerHTML = nums(t.done) + "<small>건</small>";
+    el.sDoneA.textContent = won(t.doneA);
+    el.sWaitN.innerHTML = nums(t.wait) + "<small>건</small>";
+    el.sWaitA.textContent = won(t.waitA);
+  }
+
+  /* 1페이지: 어제 vs 오늘 (총 접수 금액 기준 + 입금완료 기준 보조) */
+  function diffText(d){
+    if (d === 0) return "어제와 같아요";
+    return (d > 0 ? "+" : "-") + won(Math.abs(d));
+  }
+  function renderCompare(){
+    if (!S.rows.length && !S.ready){
+      el.cmpDiff.textContent = "–"; el.cmpDiff.className = "cmp-diff";
+      el.cmpNote.textContent = "불러오는 중…";
+      el.cmpYestA.textContent = "–"; el.cmpYestN.textContent = "–";
+      el.cmpTodayA.textContent = "–"; el.cmpTodayN.textContent = "–";
+      el.cmpDone.textContent = "입금완료 기준 · 어제 – → 오늘 –";
+      return;
     }
-    el.sAllN.innerHTML = nums(period.length) + "<small>건</small>";
-    el.sAllA.textContent = won(allA);
-    el.sDoneN.innerHTML = nums(done) + "<small>건</small>";
-    el.sDoneA.textContent = won(doneA);
-    el.sWaitN.innerHTML = nums(wait) + "<small>건</small>";
-    el.sWaitA.textContent = won(waitA);
+    var t = today();
+    var now = dayTotals(ymd(t)), yes = dayTotals(ymd(addDays(t, -1)));
+    var d = now.a - yes.a;
+    el.cmpDiff.textContent = diffText(d);
+    el.cmpDiff.className = "cmp-diff" + (d > 0 ? " up" : (d < 0 ? " down" : " same"));
+    el.cmpNote.textContent = d > 0 ? "어제보다 " + won(d) + " 더 들어왔어요"
+                       : d < 0 ? "어제보다 " + won(-d) + " 적어요"
+                       : "어제와 오늘 총 접수 금액이 같아요";
+    el.cmpYestA.textContent = won(yes.a);
+    el.cmpYestN.textContent = nums(yes.n) + "건";
+    el.cmpTodayA.textContent = won(now.a);
+    el.cmpTodayN.textContent = nums(now.n) + "건";
+    var dd = now.doneA - yes.doneA;
+    el.cmpDone.textContent = "입금완료 기준 · 어제 " + won(yes.doneA) + " → 오늘 " + won(now.doneA) +
+      " (" + (dd === 0 ? "같아요" : (dd > 0 ? "+" : "-") + won(Math.abs(dd))) + ")";
   }
 
   function renderBanner(){
@@ -1064,6 +1223,15 @@
     el.panelChev.textContent = open ? "▴" : "▾";
   });
 
+  /* 1페이지 → 2페이지 */
+  el.btnGoBranches.addEventListener("click", function(){
+    setPage("branches");
+  });
+  /* 2페이지 → 1페이지 */
+  el.btnBackHome.addEventListener("click", function(){
+    setPage("home");
+  });
+
   document.querySelector(".seg").addEventListener("click", function(e){
     var b = e.target.closest("button[data-status]");
     if (!b) return;
@@ -1143,6 +1311,7 @@
     rememberSecret("");
     S.secret = "";
     S.rows = []; S.unmatched = []; S.ready = false; S.err = ""; S.errKind = "";
+    setPage("home");                       // 다시 열 때는 1페이지(오늘 요약)부터
     showLock("");
     render();
     toast("잠갔어요. 다시 열려면 비밀번호를 입력해 주세요.");
@@ -1157,11 +1326,12 @@
   });
 
   /* ── 시작 ── */
-  applyQuick("today");   // 기본은 오늘 하루
+  applyQuick("today");   // 2페이지 기본 기간도 오늘 하루
   el.dFrom.min = ymd(addDays(today(), -(MAX_DAYS - 1)));
   el.dTo.max = ymd(today());
   if (el.urlNote) el.urlNote.textContent = SHEET_URL;
   S.secret = storedSecret();               // 지난번에 저장한 비밀번호(없으면 잠금 확인부터)
+  setPage("home");                         // 늘 1페이지(오늘 요약)에서 시작
   render();                                // 먼저 "불러오는 중…" 상태를 그린다
   refresh(true);                           // 시트 웹 앱에서 목록을 받아온다 (실패해도 앱은 뜸)
 })();

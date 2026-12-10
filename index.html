@@ -22,6 +22,7 @@
     --wait:#a4600c; --wait-bg:#fbf0dd; --wait-line:#eccfa2;
     --wait-btn:#e8b53f; --wait-btn-ink:#2b1d03;
     --done:#156a45; --done-bg:#e4f1e8; --done-line:#b9ddc7;
+    --danger:#c0392b; --danger-ink:#fff;
     --shadow:0 1px 0 rgba(0,0,0,.03), 0 6px 14px -12px rgba(30,20,10,.35);
   }
   @media (prefers-color-scheme: dark){
@@ -32,6 +33,7 @@
       --wait:#e8a95c; --wait-bg:#2a2114; --wait-line:#4a3820;
       --wait-btn:#eda93c; --wait-btn-ink:#20150a;
       --done:#5cbf8d; --done-bg:#152720; --done-line:#25493a;
+      --danger:#b3382b; --danger-ink:#fff;
       --shadow:0 1px 0 rgba(0,0,0,.25), 0 8px 18px -14px #000;
     }
   }
@@ -268,6 +270,25 @@
   .acts{ grid-column:1 / -1; display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; }
   .acts .btn{ margin-left:auto; }
 
+  /* ── 카드 스와이프 삭제 (카드를 왼쪽으로 밀면 오른쪽 뒤에서 삭제 버튼이 나온다) ── */
+  .swipe{ position:relative; overflow:hidden; border-radius:11px; }
+  .swipe .del-btn{
+    position:absolute; top:0; right:0; bottom:0; width:84px; z-index:0;
+    display:flex; align-items:center; justify-content:center;
+    appearance:none; -webkit-appearance:none; margin:0; border:0;
+    border-radius:0 11px 11px 0; background:var(--danger); color:var(--danger-ink);
+    font-family:inherit; font-size:15px; font-weight:800; letter-spacing:-0.02em;
+    cursor:pointer; opacity:0; pointer-events:none; transition:opacity .12s ease;
+  }
+  .swipe.open .del-btn, .swipe.dragging .del-btn{ opacity:1; pointer-events:auto; }
+  .swipe .card{
+    position:relative; z-index:1; width:100%; touch-action:pan-y;
+    transition:transform .19s cubic-bezier(.2,.7,.3,1);
+  }
+  .swipe.open .card{ transform:translateX(-84px); }
+  .swipe.dragging .card{ transition:none; }
+  @media (prefers-reduced-motion: reduce){ .swipe .card{ transition:none; } }
+
   /* ── 날짜 구분선 ── */
   .daysep{ grid-column:1 / -1; display:flex; align-items:center; gap:7px; min-width:0; margin:5px 1px -1px; }
   .daysep:first-child{ margin-top:0; }
@@ -287,6 +308,27 @@
   .result{ font-size:12.5px; line-height:1.5; padding:7px 8px; border-radius:8px; border:1px solid var(--line); background:var(--paper); word-break:keep-all; }
   .result.ok{ border-color:var(--done-line); background:var(--done-bg); color:var(--done); }
   .result.no{ border-color:var(--wait-line); background:var(--wait-bg); color:var(--wait); }
+
+  /* ── 삭제 확인 모달 ── */
+  .modal{
+    position:fixed; left:0; right:0; top:0; bottom:0; z-index:40;
+    background:rgba(12,12,16,.46);
+    display:flex; align-items:center; justify-content:center;
+    padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+  }
+  .modal[hidden]{ display:none !important; }
+  .modal-box{
+    width:100%; max-width:340px; background:var(--card); color:var(--ink);
+    border:1px solid var(--line); border-radius:14px; padding:18px 16px 14px;
+    box-shadow:0 26px 54px -26px rgba(0,0,0,.62);
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .modal-box h2{ margin:0; font-size:16.5px; font-weight:800; letter-spacing:-0.02em; }
+  .modal-text{ margin:0; font-size:14px; font-weight:700; line-height:1.45; word-break:keep-all; }
+  .modal-note{ margin:0; font-size:12px; color:var(--ink3); line-height:1.45; word-break:keep-all; }
+  .modal-acts{ display:flex; gap:7px; margin-top:5px; }
+  .modal-acts .btn{ flex:1 1 0; margin:0; padding:11px 8px; font-size:14.5px; font-weight:800; text-align:center; }
+  .btn.danger.solid{ background:var(--danger); border-color:var(--danger); color:var(--danger-ink); }
 
   /* ── 토스트 ── */
   .toast{
@@ -464,6 +506,19 @@
 
 <div class="toast" id="toast" hidden></div>
 
+<!-- 삭제 확인 모달 (카드를 왼쪽으로 밀어 나온 [삭제]를 누르면 한 번 더 확인) -->
+<div class="modal" id="confirmModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText confirmNote">
+    <h2 id="confirmTitle" tabindex="-1">내역을 삭제할까요?</h2>
+    <p class="modal-text" id="confirmText"></p>
+    <p class="modal-note" id="confirmNote">구글 시트에서도 함께 삭제되고, 되돌릴 수는 없어요.</p>
+    <div class="modal-acts">
+      <button type="button" class="btn ghost" id="btnCancelDel">취소</button>
+      <button type="button" class="btn danger solid" id="btnConfirmDel">삭제</button>
+    </div>
+  </div>
+</div>
+
 <div class="lock" id="lock" hidden>
   <div class="lockbox">
     <div class="mark" aria-hidden="true">로젠</div>
@@ -487,7 +542,7 @@
   var POST_HEADERS = { "Content-Type": "text/plain;charset=utf-8" };
   /* 비밀번호(잠금) — Code.gs 의 ADMIN_SECRET 과 같은 값을 이 폰에 저장해 두고 함께 보낸다. */
   var LS_KEY = "logen_admin_secret";
-  var ADMIN_ACTIONS = { set_status: 1, clear_unmatched: 1 };
+  var ADMIN_ACTIONS = { set_status: 1, clear_unmatched: 1, delete_row: 1 };
   var FLOORS = ["전체", "3층", "6층", "7층", "8층", "9층", "19층", "20층", "21층", "기타"];
   /* 공식 층·지점 목록 — parcel-pay-pwa/index.html 의 BRANCHES 와 같게 유지한다.
      층을 고르면 이 지점들은 그 기간 입금이 0건이어도 항상 칩으로 보여 주고,
@@ -517,7 +572,10 @@
     status: "all", floor: "전체", branch: "", q: "",
     from: "", to: "", quick: "today", partial: false,
     busy: {}, toast: null, clearArmed: false, clearTimer: null,
-    secret: "", locked: false, unlocking: false
+    secret: "", locked: false, unlocking: false,
+    /* 스와이프 삭제: openSwipe = 열려 있는 카드 키("7층:2"), openEl = 그 카드 엘리먼트,
+       drag = 지금 끌고 있는 손가락 상태, delTarget = 확인 모달이 물고 있는 내역 */
+    openSwipe: null, openEl: null, drag: null, delTarget: null, deleting: false
   };
 
   var $ = function(id){ return document.getElementById(id); };
@@ -536,7 +594,9 @@
     quickChips: $("quickChips"), dFrom: $("dFrom"), dTo: $("dTo"), periodSpan: $("periodSpan"),
     branchBar: $("branchBar"), q: $("q"), listCount: $("listCount"), partialNote: $("partialNote"), list: $("list"),
     toast: $("toast"), btnRefresh: $("btnRefresh"), btnReset: $("btnReset"), urlNote: $("urlNote"), spin: $("spin"),
-    wrap: $("wrap"), lock: $("lock"), lockPw: $("lockPw"), lockMsg: $("lockMsg"), lockGo: $("lockGo"), btnLock: $("btnLock")
+    wrap: $("wrap"), lock: $("lock"), lockPw: $("lockPw"), lockMsg: $("lockMsg"), lockGo: $("lockGo"), btnLock: $("btnLock"),
+    confirmModal: $("confirmModal"), confirmText: $("confirmText"), confirmNote: $("confirmNote"),
+    btnCancelDel: $("btnCancelDel"), btnConfirmDel: $("btnConfirmDel")
   };
 
   /* ── 작은 도우미 ── */
@@ -1014,6 +1074,15 @@
 
   function renderList(){
     var shown = visibleRows();
+    S.openEl = null;        // innerHTML 을 새로 그리므로 예전 카드 엘리먼트 참조는 버린다
+    // 열려 있던 스와이프의 내역이 이 화면에서 사라졌으면 닫아 둔다
+    if (S.openSwipe){
+      var stillOpen = false;
+      for (var oi = 0; oi < shown.length; oi++){
+        if (shown[oi].tab + ":" + shown[oi].row === S.openSwipe){ stillOpen = true; break; }
+      }
+      if (!stillOpen) S.openSwipe = null;
+    }
     var wc = 0, wA = 0;
     for (var i = 0; i < shown.length; i++) if (shown[i].status !== DONE){ wc++; wA += Number(shown[i].total) || 0; }
     el.listCount.textContent = (S.branch ? S.branch + " · " : "") + periodText() +
@@ -1076,7 +1145,13 @@
         ? '<button type="button" class="br" data-branch="' + esc(r.branch) + '">' + esc(r.branch) + "</button>"
         : '<span class="br muted">지점 없음</span>';
 
-      html += '<div class="card' + (isDone ? " done" : "") + '">' +
+      var openNow = S.openSwipe === key;
+      html += '<div class="swipe' + (openNow ? " open" : "") + '" data-swipe="' + esc(key) + '">' +
+        '<button type="button" class="del-btn" data-del="1" data-tab="' + esc(r.tab) + '"' +
+          ' data-row="' + esc(r.row) + '" data-name="' + esc(r.name || "이름 없음") + '"' +
+          ' data-amount="' + esc(Number(r.total) || 0) + '"' +
+          ' aria-label="' + esc((r.name || "이름 없음") + " " + won(r.total) + " 내역 삭제") + '">삭제</button>' +
+        '<div class="card' + (isDone ? " done" : "") + '">' +
         '<div class="who"><b>' + esc(r.name || "이름 없음") + "</b>" + br +
           '<span class="fl">' + esc(r.floor || r.tab || "") + "</span>" +
           '<span class="lead"></span></div>' +
@@ -1088,9 +1163,213 @@
             ' aria-label="' + (isDone ? "입금완료 · 누르면 입금대기로 바뀝니다" : "입금대기 · 누르면 입금완료로 바뀝니다") + '"' +
             (busy || !S.ready ? " disabled" : "") + ">" +
             (busy ? "바꾸는 중…" : (isDone ? "입금완료" : "입금대기")) +
-          "</button></div></div>";
+          "</button></div></div></div>";
     }
     el.list.innerHTML = html;
+  }
+
+  /* ── 카드 스와이프로 삭제 ──
+     평소에는 삭제 버튼이 보이지 않고, 카드를 왼쪽으로 밀면 오른쪽 뒤의 빨간 [삭제]가 나온다.
+     세로 스크롤 중에 잘못 열리지 않도록, 가로 이동이 확실할 때만 카드를 따라 움직인다. */
+  var DEL_W = 84;            // 뒤에 숨은 삭제 버튼 폭(px)
+
+  function swipeAt(t){
+    if (!t || !t.closest) return null;
+    var w = null;
+    try{ w = t.closest("[data-swipe]"); }catch(e){ w = null; }
+    return (w && w.getAttribute !== undefined) ? w : null;
+  }
+  function swipeKeyOf(w){
+    if (!w || !w.getAttribute) return "";
+    return String(w.getAttribute("data-swipe") || "");
+  }
+  function swipeCardOf(w){
+    if (!w) return null;
+    try{
+      if (w.querySelector) return w.querySelector(".card");
+      var kids = (w.children || []);
+      for (var i = 0; i < kids.length; i++){
+        if ((" " + (kids[i].className || "") + " ").indexOf(" card ") >= 0) return kids[i];
+      }
+    }catch(e){}
+    return null;
+  }
+  /* px: 카드가 왼쪽으로 밀린 정도(0 ~ -DEL_W). dragging: 손가락을 따라가는 중 */
+  function paintSwipe(w, px, dragging){
+    if (!w) return;
+    var card = swipeCardOf(w);
+    if (card && card.style) card.style.transform = px ? "translateX(" + px + "px)" : "";
+    try{
+      if (w.classList){
+        if (px) w.classList.add("open"); else w.classList.remove("open");
+        if (dragging) w.classList.add("dragging"); else w.classList.remove("dragging");
+      }
+    }catch(e){}
+    try{ w.setAttribute("data-open", px ? "1" : "0"); }catch(e){}
+  }
+  function swipeByKey(key){
+    try{
+      var nodes = el.list.querySelectorAll("[data-swipe]");
+      for (var i = 0; i < nodes.length; i++){
+        if (nodes[i].getAttribute && nodes[i].getAttribute("data-swipe") === key) return nodes[i];
+      }
+    }catch(e){}
+    return null;
+  }
+  /* 열린 카드는 하나뿐 — 새로 열면 이전 카드는 닫는다 */
+  function setSwipe(w, key){
+    if (S.openEl && S.openEl !== w) paintSwipe(S.openEl, 0, false);
+    S.openSwipe = key || null;
+    S.openEl = key ? w : null;
+    if (w) paintSwipe(w, key ? -DEL_W : 0, false);
+  }
+  function closeSwipe(){
+    if (!S.openSwipe && !S.openEl) return;
+    var w = S.openEl || (S.openSwipe ? swipeByKey(S.openSwipe) : null);
+    S.openSwipe = null;
+    S.openEl = null;
+    if (w) paintSwipe(w, 0, false);
+  }
+
+  el.list.addEventListener("pointerdown", function(e){
+    var w = swipeAt(e.target);
+    if (!w){ closeSwipe(); return; }
+    /* 삭제 버튼을 누르는 건 그대로 둔다(확인 모달이 뜨고, 열린 상태도 유지) */
+    if (e.target.closest && e.target.closest("button[data-del]")) return;
+    var key = swipeKeyOf(w);
+    S.drag = {
+      w: w, key: key, id: e.pointerId,
+      x: Number(e.clientX) || 0, y: Number(e.clientY) || 0,
+      base: (S.openSwipe === key ? -DEL_W : 0), dx: 0, mode: ""
+    };
+  });
+
+  el.list.addEventListener("pointermove", function(e){
+    var d = S.drag;
+    if (!d || !d.w) return;
+    var dx = (Number(e.clientX) || 0) - d.x;
+    var dy = (Number(e.clientY) || 0) - d.y;
+    if (!d.mode){
+      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.2){ d.mode = "v"; return; }   // 세로 스크롤 — 카드는 건드리지 않는다
+      d.mode = "h";
+      try{ if (el.list.setPointerCapture && e.pointerId !== undefined) el.list.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    if (d.mode !== "h") return;
+    var px = d.base + dx;
+    if (px > 0) px = 0;
+    if (px < -DEL_W) px = -DEL_W;
+    d.dx = px;
+    paintSwipe(d.w, px, true);
+    try{ if (e.preventDefault) e.preventDefault(); }catch(err){}
+  });
+
+  function endSwipe(e, canceled){
+    var d = S.drag;
+    S.drag = null;
+    if (!d || !d.w) return;
+    try{ if (el.list.releasePointerCapture && e && e.pointerId !== undefined) el.list.releasePointerCapture(e.pointerId); }catch(err){}
+    if (d.mode === "h" && !canceled){
+      if (d.dx <= -DEL_W / 2) setSwipe(d.w, d.key);        // 절반 넘게 밀었으면 열림
+      else if (S.openEl === d.w) setSwipe(null, null);      // 다시 닫음
+      else paintSwipe(d.w, 0, false);
+      return;
+    }
+    if (d.mode === "h" && canceled){ paintSwipe(d.w, (S.openSwipe === d.key ? -DEL_W : 0), false); return; }
+    if (d.mode !== "v") closeSwipe();        // 카드를 살짝 탭하면 열려 있던 스와이프를 닫는다
+  }
+  el.list.addEventListener("pointerup", function(e){ endSwipe(e, false); });
+  el.list.addEventListener("pointercancel", function(e){ endSwipe(e, true); });
+
+  /* 다른 곳을 누르거나 화면을 스크롤하면 열려 있던 스와이프가 닫힌다 */
+  document.addEventListener("pointerdown", function(e){
+    if (!S.openSwipe && !S.openEl) return;
+    var w = swipeAt(e.target);
+    if (!w || w !== S.openEl) closeSwipe();
+  });
+  document.addEventListener("scroll", function(){ closeSwipe(); }, true);
+  document.addEventListener("keydown", function(e){
+    if (e && e.key === "Escape"){ closeSwipe(); closeConfirm(); }
+  });
+
+  /* ── 삭제 확인 모달 ── */
+  function askDelete(tab, row, name, amount){
+    if (!S.ready){
+      toast(S.errKind === "old"
+        ? "시트 앱 새 버전을 배포하면 삭제할 수 있어요."
+        : "지금은 시트에 연결되어 있지 않아 삭제할 수 없어요.");
+      return;
+    }
+    S.delTarget = { tab: String(tab || ""), row: Number(row) || 0,
+                    name: String(name || ""), amount: Number(amount) || 0 };
+    if (el.confirmText){
+      el.confirmText.textContent = (S.delTarget.name || "이름 없음") + " · " +
+        won(S.delTarget.amount) + " 내역을 삭제할까요?";
+    }
+    if (el.confirmNote) el.confirmNote.textContent = "구글 시트에서도 함께 삭제되고, 되돌릴 수는 없어요.";
+    if (el.confirmModal) el.confirmModal.hidden = false;
+    if (el.btnCancelDel) el.btnCancelDel.disabled = false;
+    if (el.btnConfirmDel){ el.btnConfirmDel.disabled = false; el.btnConfirmDel.textContent = "삭제"; }
+    try{ if (el.btnCancelDel && el.btnCancelDel.focus) el.btnCancelDel.focus(); }catch(e){}
+  }
+  function closeConfirm(){
+    S.delTarget = null;
+    if (el.confirmModal) el.confirmModal.hidden = true;
+  }
+  /* 시트에서 지운 뒤 목록도 바로 반영 (요약·건수·어제오늘 비교까지 맞춘다) */
+  function forgetRow(tab, row){
+    var out = [];
+    for (var i = 0; i < S.rows.length; i++){
+      var r = S.rows[i];
+      if (r.tab === tab && Number(r.row) === Number(row)) continue;
+      if (r.tab === tab && Number(r.row) > Number(row)) r.row = Number(r.row) - 1;   // 시트에서 한 줄 당겨짐
+      out.push(r);
+    }
+    S.rows = out;
+    if (S.openSwipe && String(S.openSwipe).indexOf(tab + ":") === 0){
+      var n = Number(String(S.openSwipe).split(":")[1]);
+      S.openSwipe = (n > Number(row)) ? (tab + ":" + (n - 1)) : null;
+    }
+  }
+  function deleteConfirmed(){
+    var t = S.delTarget;
+    if (!t || S.deleting) return;
+    if (!S.ready){
+      closeConfirm();
+      toast("지금은 시트에 연결되어 있지 않아 삭제할 수 없어요.");
+      return;
+    }
+    S.deleting = true;
+    if (el.btnConfirmDel){ el.btnConfirmDel.disabled = true; el.btnConfirmDel.textContent = "삭제 중…"; }
+    apiPost({ action: "delete_row", tab: t.tab, row: Number(t.row) }).then(function(d){
+      S.deleting = false;
+      if (el.btnConfirmDel){ el.btnConfirmDel.disabled = false; el.btnConfirmDel.textContent = "삭제"; }
+      if (d && d.ok && d.deleted){
+        forgetRow(t.tab, t.row);
+        if (S.openSwipe === t.tab + ":" + t.row) S.openSwipe = null;
+        S.openEl = null;
+        closeConfirm();
+        toast((t.name ? t.name + " · " : "") + won(t.amount) + " 내역을 시트에서 지웠어요.");
+        render();
+        refresh(true);              // 시트 기준으로 요약·건수·어제오늘 비교를 다시 맞춘다
+      } else {
+        closeConfirm();
+        if (d && d.error === "invalid_secret"){
+          toast("비밀번호가 맞지 않아 삭제하지 못했어요.");
+          refresh(true);
+        } else if (d && d.error === "empty_row"){
+          toast("이미 지워진 내역이에요. 목록을 새로 불러왔어요.");
+          refresh(true);
+        } else {
+          toast(d && d.error ? "삭제하지 못했어요 (" + d.error + ")" : "삭제하지 못했어요.");
+        }
+      }
+    }, function(){
+      S.deleting = false;
+      if (el.btnConfirmDel){ el.btnConfirmDel.disabled = false; el.btnConfirmDel.textContent = "삭제"; }
+      closeConfirm();
+      toast("연결이 끊겨 삭제하지 못했어요. 다시 시도해 주세요.");
+    });
   }
 
   /* ── 상태 바꾸기 ── */
@@ -1287,6 +1566,12 @@
   });
 
   el.list.addEventListener("click", function(e){
+    var del = (e.target && e.target.closest) ? e.target.closest("button[data-del]") : null;
+    if (del){
+      askDelete(del.getAttribute("data-tab"), del.getAttribute("data-row"),
+                del.getAttribute("data-name"), del.getAttribute("data-amount"));
+      return;
+    }
     var br = e.target.closest("button.br[data-branch]");
     if (br){
       S.branch = br.getAttribute("data-branch");
@@ -1305,6 +1590,11 @@
   el.pushText.addEventListener("keydown", function(e){ if (e.key === "Enter") testPush(); });
   el.btnClearU.addEventListener("click", clearUnmatched);
   el.btnRefresh.addEventListener("click", function(){ refresh(false); });
+  if (el.btnCancelDel) el.btnCancelDel.addEventListener("click", function(){ closeConfirm(); });
+  if (el.btnConfirmDel) el.btnConfirmDel.addEventListener("click", deleteConfirmed);
+  if (el.confirmModal) el.confirmModal.addEventListener("click", function(e){
+    if (e.target === el.confirmModal) closeConfirm();      // 어두운 바깥을 누르면 닫기
+  });
   if (el.lockGo) el.lockGo.addEventListener("click", tryUnlock);
   if (el.lockPw) el.lockPw.addEventListener("keydown", function(e){ if (e.key === "Enter") tryUnlock(); });
   if (el.btnLock) el.btnLock.addEventListener("click", function(){

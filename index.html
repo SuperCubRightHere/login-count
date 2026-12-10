@@ -1366,6 +1366,10 @@
         } else if (d && d.error === "empty_row"){
           toast("이미 지워진 내역이에요. 목록을 새로 불러왔어요.");
           refresh(true);
+        } else if (d && (d.error === "invalid_request" || d.error === "invalid_action")){
+          toast("시트 앱(Code.gs) 새 버전을 배포해야 삭제할 수 있어요.");
+        } else if (d && d.error === "busy"){
+          toast("다른 작업 중이에요. 잠시 뒤 다시 시도해 주세요.");
         } else {
           toast(d && d.error ? "삭제하지 못했어요 (" + d.error + ")" : "삭제하지 못했어요.");
         }

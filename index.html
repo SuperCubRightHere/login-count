@@ -278,9 +278,10 @@
     appearance:none; -webkit-appearance:none; margin:0; border:0;
     border-radius:0 11px 11px 0; background:var(--danger); color:var(--danger-ink);
     font-family:inherit; font-size:15px; font-weight:800; letter-spacing:-0.02em;
-    cursor:pointer; opacity:0; pointer-events:none; transition:opacity .12s ease;
+    cursor:pointer; visibility:hidden; opacity:0; pointer-events:none;
+    transition:opacity .12s ease;
   }
-  .swipe.open .del-btn, .swipe.dragging .del-btn{ opacity:1; pointer-events:auto; }
+  .swipe.open .del-btn, .swipe.dragging .del-btn{ visibility:visible; opacity:1; pointer-events:auto; }
   .swipe .card{
     position:relative; z-index:1; width:100%; touch-action:pan-y;
     transition:transform .19s cubic-bezier(.2,.7,.3,1);
@@ -324,7 +325,8 @@
     display:flex; flex-direction:column; gap:8px;
   }
   .modal-box h2{ margin:0; font-size:16.5px; font-weight:800; letter-spacing:-0.02em; }
-  .modal-text{ margin:0; font-size:14px; font-weight:700; line-height:1.45; word-break:keep-all; }
+  .modal-text{ margin:0; font-size:15px; font-weight:800; line-height:1.4; word-break:keep-all; }
+  .modal-where{ margin:-3px 0 0; font-size:12.5px; color:var(--ink2); line-height:1.4; word-break:keep-all; }
   .modal-note{ margin:0; font-size:12px; color:var(--ink3); line-height:1.45; word-break:keep-all; }
   .modal-acts{ display:flex; gap:7px; margin-top:5px; }
   .modal-acts .btn{ flex:1 1 0; margin:0; padding:11px 8px; font-size:14.5px; font-weight:800; text-align:center; }
@@ -509,8 +511,9 @@
 <!-- 삭제 확인 모달 (카드를 왼쪽으로 밀어 나온 [삭제]를 누르면 한 번 더 확인) -->
 <div class="modal" id="confirmModal" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText confirmNote">
-    <h2 id="confirmTitle" tabindex="-1">내역을 삭제할까요?</h2>
+    <h2 id="confirmTitle" tabindex="-1">삭제할까요?</h2>
     <p class="modal-text" id="confirmText"></p>
+    <p class="modal-where" id="confirmWhere"></p>
     <p class="modal-note" id="confirmNote">구글 시트에서도 함께 삭제되고, 되돌릴 수는 없어요.</p>
     <div class="modal-acts">
       <button type="button" class="btn ghost" id="btnCancelDel">취소</button>
@@ -595,7 +598,8 @@
     branchBar: $("branchBar"), q: $("q"), listCount: $("listCount"), partialNote: $("partialNote"), list: $("list"),
     toast: $("toast"), btnRefresh: $("btnRefresh"), btnReset: $("btnReset"), urlNote: $("urlNote"), spin: $("spin"),
     wrap: $("wrap"), lock: $("lock"), lockPw: $("lockPw"), lockMsg: $("lockMsg"), lockGo: $("lockGo"), btnLock: $("btnLock"),
-    confirmModal: $("confirmModal"), confirmText: $("confirmText"), confirmNote: $("confirmNote"),
+    confirmModal: $("confirmModal"), confirmText: $("confirmText"), confirmWhere: $("confirmWhere"),
+    confirmNote: $("confirmNote"),
     btnCancelDel: $("btnCancelDel"), btnConfirmDel: $("btnConfirmDel")
   };
 
@@ -1150,6 +1154,8 @@
         '<button type="button" class="del-btn" data-del="1" data-tab="' + esc(r.tab) + '"' +
           ' data-row="' + esc(r.row) + '" data-name="' + esc(r.name || "이름 없음") + '"' +
           ' data-amount="' + esc(Number(r.total) || 0) + '"' +
+          ' data-where="' + esc((r.floor || r.tab || "") + (r.branch ? " " + r.branch : "") +
+            " · " + shortDate(r.date)) + '"' +
           ' aria-label="' + esc((r.name || "이름 없음") + " " + won(r.total) + " 내역 삭제") + '">삭제</button>' +
         '<div class="card' + (isDone ? " done" : "") + '">' +
         '<div class="who"><b>' + esc(r.name || "이름 없음") + "</b>" + br +
@@ -1293,7 +1299,7 @@
   });
 
   /* ── 삭제 확인 모달 ── */
-  function askDelete(tab, row, name, amount){
+  function askDelete(tab, row, name, amount, where){
     if (!S.ready){
       toast(S.errKind === "old"
         ? "시트 앱 새 버전을 배포하면 삭제할 수 있어요."
@@ -1303,9 +1309,9 @@
     S.delTarget = { tab: String(tab || ""), row: Number(row) || 0,
                     name: String(name || ""), amount: Number(amount) || 0 };
     if (el.confirmText){
-      el.confirmText.textContent = (S.delTarget.name || "이름 없음") + " · " +
-        won(S.delTarget.amount) + " 내역을 삭제할까요?";
+      el.confirmText.textContent = (S.delTarget.name || "이름 없음") + " · " + won(S.delTarget.amount);
     }
+    if (el.confirmWhere) el.confirmWhere.textContent = String(where || "");
     if (el.confirmNote) el.confirmNote.textContent = "구글 시트에서도 함께 삭제되고, 되돌릴 수는 없어요.";
     if (el.confirmModal) el.confirmModal.hidden = false;
     if (el.btnCancelDel) el.btnCancelDel.disabled = false;
@@ -1569,7 +1575,8 @@
     var del = (e.target && e.target.closest) ? e.target.closest("button[data-del]") : null;
     if (del){
       askDelete(del.getAttribute("data-tab"), del.getAttribute("data-row"),
-                del.getAttribute("data-name"), del.getAttribute("data-amount"));
+                del.getAttribute("data-name"), del.getAttribute("data-amount"),
+                del.getAttribute("data-where"));
       return;
     }
     var br = e.target.closest("button.br[data-branch]");

@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>로젠택배 입금관리</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="입금관리">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0f766e">
+<meta name="application-name" content="입금관리">
+<meta name="description" content="로젠택배 입금관리 — 층·지점별 입금대기/입금완료 확인">
+<style>
+  :root{
+    --paper:#f2f0ea; --card:#fffdf8; --ink:#1b1b1f; --ink2:#6d6b64; --ink3:#9a978d;
+    --line:#e3ded1; --accent:#c0392b; --accent-ink:#fff;
+    --brand:#0f766e; --brand-ink:#fff;
+    --wait:#a4600c; --wait-bg:#fbf0dd; --wait-line:#eccfa2;
+    --wait-btn:#e8b53f; --wait-btn-ink:#2b1d03;
+    --done:#156a45; --done-bg:#e4f1e8; --done-line:#b9ddc7;
+    --shadow:0 1px 0 rgba(0,0,0,.03), 0 6px 14px -12px rgba(30,20,10,.35);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#14151a; --card:#1c1e23; --ink:#eceaf3; --ink2:#a2a0ac; --ink3:#7b7986;
+      --line:#2c2f36; --accent:#e0574a; --accent-ink:#160b09;
+      --brand:#0d9488; --brand-ink:#03201d;
+      --wait:#e8a95c; --wait-bg:#2a2114; --wait-line:#4a3820;
+      --wait-btn:#eda93c; --wait-btn-ink:#20150a;
+      --done:#5cbf8d; --done-bg:#152720; --done-line:#25493a;
+      --shadow:0 1px 0 rgba(0,0,0,.25), 0 8px 18px -14px #000;
+    }
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:14px; line-height:1.45; letter-spacing:-0.005em;
+    padding:calc(10px + env(safe-area-inset-top)) 11px calc(28px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{ max-width:620px; margin:0 auto; display:flex; flex-direction:column; gap:8px; }
+  .mono{ font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; font-variant-numeric:tabular-nums; }
+
+  /* ── 머리 ── */
+  header{ display:flex; align-items:center; gap:8px; min-width:0; padding:2px 1px 0; }
+  .mark{
+    flex:none; width:30px; height:30px; border-radius:7px; background:var(--brand); color:var(--brand-ink);
+    display:grid; place-items:center; font-size:10px; font-weight:800; letter-spacing:-0.03em; line-height:1;
+  }
+  .tag{
+    display:inline-block; margin-left:5px; vertical-align:2px; font-size:9.5px; font-weight:800;
+    letter-spacing:0; color:var(--brand); border:1px solid currentColor; border-radius:4px;
+    padding:0 3px; line-height:1.45;
+  }
+  .spin{
+    flex:none; width:15px; height:15px; border-radius:50%;
+    border:2px solid var(--line); border-top-color:var(--brand); animation:spin 700ms linear infinite;
+  }
+  .spin[hidden]{ display:none; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce){ .spin{ animation-duration:2.4s; } }
+  .brand{ min-width:0; }
+  .brand h1{ margin:0; font-size:16.5px; font-weight:800; letter-spacing:-0.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .brand p{ margin:1px 0 0; font-size:11.5px; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .grow{ flex:1 1 auto; min-width:0; }
+  .icon-btn{
+    flex:none; appearance:none; border:1px solid var(--line); background:var(--card); color:var(--ink2);
+    border-radius:8px; padding:6px 9px; font-size:12.5px; font-weight:600; font-family:inherit;
+    white-space:nowrap; cursor:pointer; box-shadow:var(--shadow);
+  }
+  .icon-btn:active{ transform:translateY(1px); }
+
+  /* ── 요약 3칸 ── */
+  .sums{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+  .sum{
+    min-width:0; background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:8px 9px 7px; box-shadow:var(--shadow);
+  }
+  .sum .k{ display:block; font-size:11.5px; color:var(--ink3); white-space:nowrap; letter-spacing:0; }
+  .sum .v{ display:block; margin-top:1px; font-size:clamp(17px,5vw,21px); font-weight:700; letter-spacing:-0.03em; line-height:1.15; white-space:nowrap; }
+  .sum .v small{ font-size:11.5px; font-weight:600; color:var(--ink2); margin-left:1px; }
+  .sum .s{ display:block; margin-top:1px; font-size:11.5px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sum.done{ border-color:var(--done-line); background:var(--done-bg); }
+  .sum.done .v{ color:var(--done); }
+  .sum.wait{ border-color:var(--wait-line); background:var(--wait-bg); }
+  .sum.wait .v{ color:var(--wait); }
+
+  /* ── 접이식 패널 ── */
+  .panel{ background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; }
+  .panel-head{
+    width:100%; display:flex; align-items:center; gap:6px; padding:8px 10px; min-width:0;
+    background:none; border:0; color:var(--ink); font-family:inherit; font-size:13px; font-weight:600;
+    text-align:left; cursor:pointer;
+  }
+  .panel-head .lbl{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .panel-head .chev{ margin-left:auto; flex:none; color:var(--ink3); font-size:11px; }
+  .badge{
+    flex:none; font-size:11px; font-weight:700; padding:1px 6px; border-radius:999px;
+    background:var(--wait-bg); color:var(--wait); border:1px solid var(--wait-line);
+  }
+  .badge.ready{ background:var(--done-bg); color:var(--done); border-color:var(--done-line); }
+  .panel-body{ padding:9px 10px 10px; display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--line); }
+  .panel-body[hidden]{ display:none; }
+  .note{ margin:0; font-size:12px; line-height:1.5; color:var(--ink2); word-break:keep-all; }
+  .note b{ color:var(--ink); }
+  .banner{
+    font-size:12px; line-height:1.5; color:var(--wait); background:var(--wait-bg);
+    border:1px solid var(--wait-line); border-radius:8px; padding:7px 8px; word-break:keep-all;
+  }
+  .banner b{ display:block; font-size:12.5px; margin-bottom:2px; }
+  .banner ol{ margin:4px 0 0; padding-left:15px; }
+  .banner .btn{ margin-top:6px; }
+  .banner .mono{ font-size:10px; opacity:.75; }
+  .field{ display:flex; gap:6px; min-width:0; }
+  input[type=text], input[type=search], input[type=date], input[type=password]{
+    flex:1 1 auto; min-width:0; font-family:inherit; font-size:13.5px; color:var(--ink);
+    background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 8px;
+  }
+  input::placeholder{ color:var(--ink3); }
+
+  /* ── 버튼 ── */
+  .btn{
+    appearance:none; font-family:inherit; font-size:13px; font-weight:700; line-height:1.2;
+    border-radius:8px; padding:6px 10px; border:1px solid var(--line); background:var(--card); color:var(--ink);
+    white-space:nowrap; cursor:pointer; flex:none;
+  }
+  .btn.solid{ background:var(--done); border-color:var(--done); color:#fff; }
+  .btn.ghost{ background:transparent; color:var(--ink2); }
+  .btn.danger{ color:var(--accent); border-color:var(--accent); background:transparent; }
+  .btn.state{ min-width:92px; padding:9px 13px; font-size:13.5px; text-align:center; font-weight:800; }
+  .btn.state.wait{ background:var(--wait-btn); border-color:var(--wait-btn); color:var(--wait-btn-ink); }
+  .btn.state.done{ background:var(--done); border-color:var(--done); color:var(--card); }
+  .btn:disabled{ opacity:.45; cursor:default; }
+  .btn:active:not(:disabled){ transform:translateY(1px); }
+
+  /* ── 필터 ── */
+  .filters{ display:flex; flex-direction:column; gap:6px; }
+  .seg{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:3px; background:var(--card); border:1px solid var(--line); border-radius:9px; }
+  .seg button{
+    appearance:none; border:0; background:transparent; color:var(--ink2); font-family:inherit;
+    font-size:12.5px; font-weight:700; padding:6px 2px; border-radius:6px; white-space:nowrap; cursor:pointer;
+    overflow:hidden; text-overflow:ellipsis;
+  }
+  .seg button[aria-pressed=true]{ background:var(--ink); color:var(--card); }
+  .chips{ display:flex; gap:5px; overflow-x:auto; padding-bottom:1px; scrollbar-width:none; min-width:0; }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chip{
+    appearance:none; flex:none; font-family:inherit; font-size:12.5px; font-weight:600;
+    padding:5px 10px; border-radius:999px; border:1px solid var(--line);
+    background:var(--card); color:var(--ink2); white-space:nowrap; cursor:pointer;
+  }
+  /* 공식 지점인데 이 기간 입금이 0건인 칩 — 눌러 볼 수 있다는 것만 점선으로 살짝 알린다 */
+  .chip.zero{ color:var(--ink3); border-style:dashed; }
+  .chip .c{ font-size:11px; color:var(--ink3); margin-left:3px; }
+  .chip.zero .c{ color:var(--ink3); }
+  .chip[aria-pressed=true]{ background:var(--ink); color:var(--card); border-color:var(--ink); border-style:solid; }
+  .chip[aria-pressed=true] .c{ color:var(--card); opacity:.7; }
+  .lbl-row{ display:flex; align-items:center; gap:5px; padding:0 1px; }
+  .lbl-row .t{ font-size:11.5px; font-weight:700; color:var(--ink3); white-space:nowrap; }
+  .lbl-row .r{ margin-left:auto; font-size:11px; color:var(--ink3); white-space:nowrap; }
+
+  .dateRow{ display:flex; align-items:center; gap:5px; min-width:0; }
+  .dateRow input[type=date]{ flex:1 1 0; min-width:0; font-size:12.5px; padding:6px 6px; }
+  .dateRow .tilde{ flex:none; color:var(--ink3); font-size:11px; }
+  .dateRow .btns{ flex:none; display:flex; gap:4px; }
+
+  /* ── 지점 보기 막대 ── */
+  .branchBar{
+    display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;
+    background:var(--card); border:1px solid var(--ink); border-radius:10px; padding:7px 9px;
+  }
+  .branchBar .bname{ font-size:14px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; }
+  .branchBar .bsub{ font-size:11.5px; color:var(--ink2); white-space:nowrap; }
+  .branchBar .bsub b{ color:var(--done); }
+  .branchBar .bsub i{ color:var(--wait); font-style:normal; }
+  .branchBar .btn{ margin-left:auto; }
+
+  /* ── 목록 ── */
+  .count{ font-size:11.5px; color:var(--ink3); padding:0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .list{ display:flex; flex-direction:column; gap:7px; }
+  .card{
+    position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:8px;
+    background:var(--card); border:1px solid var(--line); border-radius:11px;
+    padding:9px 11px 8px 13px; box-shadow:var(--shadow); overflow:hidden;
+  }
+  .card::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--wait); opacity:.85; }
+  .card.done::before{ background:var(--done); }
+  .who{ display:flex; align-items:baseline; gap:4px; min-width:0; flex-wrap:wrap; row-gap:2px; }
+  .who b{ font-size:15.5px; font-weight:700; letter-spacing:-0.02em; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+  .who .lead{ flex:1 1 auto; min-width:4px; border-bottom:1px dotted var(--line); transform:translateY(-2px); }
+  .who .fl{ flex:none; font-size:11px; font-weight:700; color:var(--ink3); border:1px solid var(--line); border-radius:4px; padding:0 4px; white-space:nowrap; }
+  .br{
+    appearance:none; flex:none; font-family:inherit; font-size:11.5px; font-weight:700; line-height:1.6;
+    padding:0 5px; border-radius:4px; border:1px solid var(--line); background:var(--paper);
+    color:var(--ink2); white-space:nowrap; cursor:pointer; max-width:46vw; overflow:hidden; text-overflow:ellipsis;
+  }
+  .br:hover{ border-color:var(--ink3); }
+  .br.muted{ color:var(--ink3); border-style:dashed; cursor:default; }
+  .amt{ font-size:clamp(15.5px,4.4vw,18px); font-weight:700; letter-spacing:-0.02em; white-space:nowrap; text-align:right; }
+  .card.done .amt{ color:var(--done); }
+  .meta{ grid-column:1 / -1; margin-top:2px; font-size:12px; color:var(--ink2); word-break:keep-all; min-width:0; }
+  .meta .dot{ color:var(--ink3); margin:0 3px; }
+  .meta .warn{ color:var(--wait); font-weight:700; }
+  .acts{ grid-column:1 / -1; display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .acts .btn{ margin-left:auto; }
+
+  /* ── 날짜 구분선 ── */
+  .daysep{ grid-column:1 / -1; display:flex; align-items:center; gap:7px; min-width:0; margin:5px 1px -1px; }
+  .daysep:first-child{ margin-top:0; }
+  .daysep .d{ flex:none; font-size:12.5px; font-weight:800; letter-spacing:-0.02em; color:var(--ink2); white-space:nowrap; }
+  .daysep .d .w{ font-weight:700; color:var(--ink3); }
+  .daysep .line{ flex:1 1 auto; height:1px; min-width:8px; background:var(--line); }
+  .daysep .n{ flex:none; font-size:11px; color:var(--ink3); white-space:nowrap; }
+
+  .empty{ text-align:center; color:var(--ink3); font-size:12.5px; padding:26px 8px; line-height:1.6; }
+
+  /* ── 미매칭 로그 ── */
+  .ulist{ display:flex; flex-direction:column; gap:5px; }
+  .uitem{ display:flex; gap:7px; align-items:baseline; font-size:12px; padding:6px 8px; border:1px dashed var(--line); border-radius:7px; min-width:0; }
+  .uitem .u-amt{ font-weight:700; white-space:nowrap; }
+  .uitem .u-who{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink2); }
+  .uitem .u-why{ margin-left:auto; flex:none; font-size:11px; color:var(--wait); white-space:nowrap; }
+  .result{ font-size:12.5px; line-height:1.5; padding:7px 8px; border-radius:8px; border:1px solid var(--line); background:var(--paper); word-break:keep-all; }
+  .result.ok{ border-color:var(--done-line); background:var(--done-bg); color:var(--done); }
+  .result.no{ border-color:var(--wait-line); background:var(--wait-bg); color:var(--wait); }
+  .result[hidden]{ display:none; }
+
+  /* ── 토스트 ── */
+  .toast{
+    position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateX(-50%);
+    max-width:min(92vw,420px); background:var(--ink); color:var(--card); font-size:12.5px; line-height:1.45;
+    padding:8px 12px; border-radius:9px; box-shadow:0 10px 24px -14px #000; z-index:20; word-break:keep-all;
+  }
+  .toast[hidden]{ display:none; }
+
+  /* ── 비밀번호 잠금 화면 ── */
+  .wrap[hidden]{ display:none; }
+  .lock{
+    position:fixed; left:0; right:0; top:0; bottom:0; z-index:30; background:var(--paper);
+    display:flex; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+  }
+  .lock[hidden]{ display:none; }
+  .lockbox{
+    width:100%; max-width:330px; margin:auto; background:var(--card); border:1px solid var(--line);
+    border-radius:14px; padding:22px 18px 18px; box-shadow:var(--shadow);
+    display:flex; flex-direction:column; align-items:stretch; gap:10px; text-align:center;
+  }
+  .lockbox .mark{ width:38px; height:38px; font-size:12px; border-radius:9px; margin:0 auto 2px; }
+  .lockbox h2{ margin:0; font-size:17px; font-weight:800; letter-spacing:-0.03em; }
+  .lockbox .note{ font-size:12.5px; }
+  .lockbox input{ flex:none; width:100%; text-align:center; font-size:19px; letter-spacing:.08em; padding:11px 10px; }
+  .lockbtn{ width:100%; padding:12px 10px; font-size:14.5px; font-weight:800; }
+  .lockmsg{
+    font-size:12.5px; font-weight:700; line-height:1.45; word-break:keep-all;
+    color:var(--accent); background:rgba(192,57,43,.08); border:1px solid rgba(192,57,43,.3);
+    border-radius:8px; padding:7px 9px;
+  }
+  .lockmsg[hidden]{ display:none; }
+
+  @media (min-width:700px){
+    body{ padding:calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
+    .list{ display:grid; grid-template-columns:1fr 1fr; align-items:start; }
+    .sums{ gap:9px; }
+    .sum .v{ font-size:21px; }
+    .dateRow input[type=date]{ font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <header>
+    <div class="mark">로젠</div>
+    <div class="brand grow">
+      <h1>로젠택배 입금관리</h1>
+      <p id="srcLine">불러오는 중…</p>
+    </div>
+    <span class="spin" id="spin" aria-hidden="true" hidden></span>
+    <button class="icon-btn" id="btnRefresh" type="button">새로고침</button>
+    <button class="icon-btn" id="btnLock" type="button" title="비밀번호 잠그기" aria-label="비밀번호 잠그기">잠금</button>
+  </header>
+
+  <section class="sums" aria-label="요약">
+    <div class="sum">
+      <span class="k">총 접수</span>
+      <strong class="v" id="sAllN">–<small>건</small></strong>
+      <span class="s mono" id="sAllA">–</span>
+    </div>
+    <div class="sum done">
+      <span class="k">입금완료</span>
+      <strong class="v" id="sDoneN">–<small>건</small></strong>
+      <span class="s mono" id="sDoneA">–</span>
+    </div>
+    <div class="sum wait">
+      <span class="k">입금대기</span>
+      <strong class="v" id="sWaitN">–<small>건</small></strong>
+      <span class="s mono" id="sWaitA">–</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <button class="panel-head" id="panelToggle" type="button" aria-expanded="false" aria-controls="panelBody">
+      <span class="lbl">카뱅 알림 테스트 / 미매칭 확인</span>
+      <span class="badge" id="panelBadge">확인</span>
+      <span class="chev" id="panelChev">▾</span>
+    </button>
+    <div class="panel-body" id="panelBody" hidden>
+      <div id="bannerBox"></div>
+
+      <div class="field">
+        <input type="text" id="pushText" placeholder="[카카오뱅크] 입금 22,000원 홍길동" autocomplete="off" enterkeyhint="send">
+        <button class="btn solid" id="btnPush" type="button">매칭 테스트</button>
+      </div>
+      <div class="result" id="pushResult" hidden></div>
+
+      <div>
+        <div class="lbl-row"><span class="t" id="uHead">미매칭 알림</span></div>
+        <div class="ulist" id="uList"></div>
+        <button class="btn ghost" id="btnClearU" type="button" style="margin-top:6px">미매칭 비우기</button>
+      </div>
+
+      <p class="note">
+        안드로이드에서 <b>MacroDroid</b> 로 카카오뱅크 알림을 받아 이 주소로 POST 하면 자동으로 맞춰집니다.
+        (본문 예: <span class="mono">{&quot;action&quot;:&quot;bank_push&quot;,&quot;text&quot;:&quot;알림 원문&quot;}</span>)<br>
+        <span class="mono" id="urlNote" style="word-break:break-all">…</span>
+      </p>
+    </div>
+  </section>
+
+  <div class="filters">
+    <div class="seg" role="group" aria-label="입금상태 필터">
+      <button type="button" data-status="all" aria-pressed="true">전체</button>
+      <button type="button" data-status="wait" aria-pressed="false">입금대기만</button>
+      <button type="button" data-status="done" aria-pressed="false">입금완료만</button>
+    </div>
+
+    <div class="lbl-row"><span class="t">층</span></div>
+    <div class="chips" id="floorChips"></div>
+
+    <div class="lbl-row"><span class="t">지점</span><span class="r" id="branchHint">지점을 누르면 그 지점 내역만 봐요</span></div>
+    <div class="chips" id="branchChips"></div>
+
+    <input type="search" id="q" placeholder="입금자명 · 지점 검색" autocomplete="off">
+
+    <div class="lbl-row"><span class="t">기간</span><span class="r" id="periodSpan">–</span></div>
+    <div class="chips" id="quickChips"></div>
+    <div class="dateRow">
+      <input type="date" id="dFrom" aria-label="시작일">
+      <span class="tilde">~</span>
+      <input type="date" id="dTo" aria-label="종료일">
+      <div class="btns">
+        <button class="btn ghost" id="btnReset" type="button">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="branchBar" id="branchBar" hidden></div>
+
+  <div class="count" id="listCount"></div>
+  <div class="count" id="partialNote" style="color:var(--wait)" hidden></div>
+  <div class="list" id="list"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<div class="lock" id="lock" hidden>
+  <div class="lockbox">
+    <div class="mark" aria-hidden="true">로젠</div>
+    <h2>입금관리 앱</h2>
+    <p class="note">비밀번호를 입력하면 입금 내역을 볼 수 있어요.<br>한 번 입력하면 이 폰에 저장돼요.</p>
+    <input type="password" id="lockPw" inputmode="numeric" autocomplete="current-password" enterkeyhint="go" placeholder="비밀번호" aria-label="비밀번호">
+    <div class="lockmsg" id="lockMsg" hidden></div>
+    <button class="btn solid lockbtn" id="lockGo" type="button">열기</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var WAIT = "입금대기", DONE = "입금완료";
+
+  /* ── 시트 웹 앱(Google Apps Script) 주소 ──
+     목록은 GET ?action=list, 쓰기는 POST(text/plain) 로 직접 통신한다. */
+  var SHEET_URL = "https://script.google.com/macros/s/AKfycbzgYsGjWpy0vTZBr7e5L-7pvP1SDLXDD-d7DdtArnb-iUj4VW-0ci82t0eJFDw6sL47/exec";
+  var POST_HEADERS = { "Content-Type": "text/plain;charset=utf-8" };
+  /* 비밀번호(잠금) — Code.gs 의 ADMIN_SECRET 과 같은 값을 이 폰에 저장해 두고 함께 보낸다. */
+  var LS_KEY = "logen_admin_secret";
+  var ADMIN_ACTIONS = { set_status: 1, clear_unmatched: 1 };
+  var FLOORS = ["전체", "3층", "6층", "7층", "8층", "9층", "19층", "20층", "21층", "기타"];
+  /* 공식 층·지점 목록 — parcel-pay-pwa/index.html 의 BRANCHES 와 같게 유지한다.
+     층을 고르면 이 지점들은 그 기간 입금이 0건이어도 항상 칩으로 보여 주고,
+     시트에 들어온 다른 지점명은 고정 목록 뒤에 이어 붙인다. */
+  var FLOOR_BRANCHES = {
+    "3층": ["SFP지점"],
+    "6층": ["충청 SFP지점"],
+    "7층": ["대전 LCA센터", "혁신지점"],
+    "8층": ["선사지점", "둔산청사지점"],
+    "9층": ["대전청사지점"],
+    "19층": ["일류지점", "대훈지점", "한밭지점"],
+    "20층": ["유성지점", "대전지점"],
+    "21층": ["삼천지점", "스타지점", "대전금융"]
+  };
+  /* 기간 버튼은 오늘·어제 두 개만. 그 밖의 구간은 아래 날짜 칸(초기화 포함)으로 조회한다. */
+  var QUICK = [
+    {id: "today", label: "오늘"},
+    {id: "yesterday", label: "어제"}
+  ];
+  var MAX_DAYS = 92;
+
+  var S = {
+    rows: [], unmatched: [], ready: false, source: "", note: "",
+    loading: true, err: "", errKind: "", stale: false,
+    status: "all", floor: "전체", branch: "", q: "",
+    from: "", to: "", quick: "today", partial: false,
+    busy: {}, toast: null, clearArmed: false, clearTimer: null,
+    secret: "", locked: false, unlocking: false
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var el = {
+    src: $("srcLine"), sAllN: $("sAllN"), sAllA: $("sAllA"),
+    sDoneN: $("sDoneN"), sDoneA: $("sDoneA"), sWaitN: $("sWaitN"), sWaitA: $("sWaitA"),
+    panelToggle: $("panelToggle"), panelBody: $("panelBody"), panelBadge: $("panelBadge"), panelChev: $("panelChev"),
+    banner: $("bannerBox"), pushText: $("pushText"), btnPush: $("btnPush"), pushResult: $("pushResult"),
+    uHead: $("uHead"), uList: $("uList"), btnClearU: $("btnClearU"),
+    floorChips: $("floorChips"), branchChips: $("branchChips"), branchHint: $("branchHint"),
+    quickChips: $("quickChips"), dFrom: $("dFrom"), dTo: $("dTo"), periodSpan: $("periodSpan"),
+    branchBar: $("branchBar"), q: $("q"), listCount: $("listCount"), partialNote: $("partialNote"), list: $("list"),
+    toast: $("toast"), btnRefresh: $("btnRefresh"), btnReset: $("btnReset"), urlNote: $("urlNote"), spin: $("spin"),
+    wrap: $("wrap"), lock: $("lock"), lockPw: $("lockPw"), lockMsg: $("lockMsg"), lockGo: $("lockGo"), btnLock: $("btnLock")
+  };
+
+  /* ── 작은 도우미 ── */
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function comma(n){
+    var s = String(Math.round(Number(n) || 0)), neg = s.charAt(0) === "-", out = "";
+    if (neg) s = s.slice(1);
+    for (var i = 0; i < s.length; i++){
+      if (i && (s.length - i) % 3 === 0) out += ",";
+      out += s.charAt(i);
+    }
+    return (neg ? "-" : "") + out;
+  }
+  function won(n){ return comma(n) + "원"; }
+  function nums(n){ return comma(n); }
+  function shortDate(d){
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(d || "") + " ");
+    if (!m) return String(d || "");
+    return m[2] + "-" + m[3] + " " + m[4] + ":" + m[5];
+  }
+  function dayKey(d){ return String(d || "").slice(0, 10); }
+  function shortDay(k){ var p = String(k).split("-"); return p.length === 3 ? (+p[1]) + "." + (+p[2]) : String(k); }
+  function toast(msg){
+    el.toast.textContent = msg;
+    el.toast.hidden = false;
+    clearTimeout(S.toast);
+    S.toast = setTimeout(function(){ el.toast.hidden = true; }, 2800);
+  }
+  /* 오늘 날짜는 기기 시계가 아니라 한국 시간(Asia/Seoul) 기준으로 잡는다. */
+  function seoulYmd(now){
+    try{
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit"
+      }).format(now || new Date());
+    }catch(e){
+      var d = now || new Date();
+      return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+    }
+  }
+  function today(){
+    var p = String(seoulYmd()).split("-");
+    if (p.length !== 3 || !p[0] || !p[1] || !p[2]){ var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  function ymd(d){
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function addDays(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function spanDays(from, to){
+    var f = new Date(from + "T00:00:00"), t = new Date(to + "T00:00:00");
+    if (isNaN(f) || isNaN(t)) return 0;
+    return Math.round((t - f) / 86400000) + 1;
+  }
+  function periodText(){
+    return S.from && S.from === S.to ? shortDay(S.from) : shortDay(S.from) + "~" + shortDay(S.to);
+  }
+  var WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
+  /* 날짜 구분선 라벨: 12월 10일 (목) — 요일만 흐리게 */
+  function dayLabel(k){
+    var p = String(k || "").split("-");
+    if (p.length !== 3) return esc(k);
+    var m = Number(p[1]), d = Number(p[2]);
+    var w = new Date(Number(p[0]), m - 1, d).getDay();
+    return m + "월 " + d + "일 <span class=\"w\">(" + WEEKDAY[w] + ")</span>";
+  }
+
+  var REASON = {
+    amount_not_found: "같은 금액 접수 없음",
+    name_mismatch: "이름이 다른 접수 있음",
+    already_matched: "이미 처리됨",
+    unparsed_amount: "금액 못 읽음",
+    no_sender: "입금자명 못 읽음",
+    outgoing: "출금 알림"
+  };
+
+  /* ── 데이터 ── */
+  function applyData(d){
+    if (!d || typeof d !== "object") return;
+    if (Array.isArray(d.rows)) S.rows = d.rows;
+    if (Array.isArray(d.unmatched)) S.unmatched = d.unmatched;
+    if (typeof d.apps_script_ready === "boolean") S.ready = d.apps_script_ready;
+    if (typeof d.source === "string") S.source = d.source;
+    if (typeof d.time === "string") S.note = d.time;
+    S.partial = !!d.cache_partial;
+  }
+
+  /* ── 시트 웹 앱 통신 ──
+     · 목록: GET  SHEET_URL + "?action=list"   (cache: no-store)
+     · 쓰기: POST SHEET_URL, Content-Type: text/plain
+       application/json 으로 보내면 브라우저가 CORS preflight(OPTIONS)를 먼저 보내는데
+       Apps Script 가 그걸 받아 주지 못해 막힌다. text/plain 은 preflight 가 없는 단순 요청이라
+       바로 doPost 로 들어가고, 응답(302 → googleusercontent)도 ACAO:* 라 읽을 수 있다. */
+  function apiGet(secret){
+    var s = (secret === undefined) ? S.secret : secret;
+    var url = SHEET_URL + "?action=list" + (s ? "&secret=" + encodeURIComponent(s) : "");
+    return fetch(url, {
+      method: "GET", cache: "no-store", redirect: "follow"
+    }).then(function(r){
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+  function apiPost(payload){
+    /* 입금완료 처리·미매칭 비우기는 비밀번호가 저장돼 있을 때만 함께 보낸다 */
+    if (payload && ADMIN_ACTIONS[payload.action] && S.secret) payload.secret = S.secret;
+    return fetch(SHEET_URL, {
+      method: "POST", redirect: "follow", cache: "no-store",
+      headers: POST_HEADERS,
+      body: JSON.stringify(payload)
+    }).then(function(r){
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
+  /* ── 비밀번호 잠금 ──
+     · 저장된 비밀번호가 있으면 앱을 열 때 바로 조회해 보고, 맞으면 그대로 보여 준다.
+     · 없거나 틀리면( invalid_secret ) 잠금 화면을 띄우고, 입력해 맞으면 이 폰에 저장한다. */
+  function storedSecret(){
+    try{ return (window.localStorage && window.localStorage.getItem(LS_KEY)) || ""; }
+    catch(e){ return ""; }
+  }
+  function rememberSecret(v){
+    try{
+      if (!window.localStorage) return;
+      if (v) window.localStorage.setItem(LS_KEY, v);
+      else window.localStorage.removeItem(LS_KEY);
+    }catch(e){}
+  }
+  function showLock(msg){
+    S.locked = true;
+    if (el.wrap) el.wrap.hidden = true;
+    if (el.lock) el.lock.hidden = false;
+    if (el.lockMsg){ el.lockMsg.textContent = msg || ""; el.lockMsg.hidden = !msg; }
+    if (el.lockPw){ el.lockPw.value = ""; try{ el.lockPw.focus(); }catch(e){} }
+  }
+  function hideLock(){
+    S.locked = false;
+    if (el.lock) el.lock.hidden = true;
+    if (el.wrap) el.wrap.hidden = false;
+    if (el.lockMsg){ el.lockMsg.textContent = ""; el.lockMsg.hidden = true; }
+  }
+  function tryUnlock(){
+    var v = String((el.lockPw && el.lockPw.value) || "").trim();
+    if (!v){ showLock("비밀번호를 입력해 주세요."); return; }
+    if (S.unlocking) return;
+    S.unlocking = true;
+    if (el.lockGo) el.lockGo.disabled = true;
+    apiGet(v).then(function(d){
+      S.unlocking = false;
+      if (el.lockGo) el.lockGo.disabled = false;
+      if (d && d.ok !== false && Array.isArray(d.rows)){
+        S.secret = v;
+        rememberSecret(v);
+        hideLock();
+        applyData(d);
+        S.ready = true; S.err = ""; S.errKind = ""; S.stale = false;
+        if (S.quick) applyQuick(S.quick);
+        render();
+        toast("비밀번호가 맞았어요. 오늘 내역을 불러왔어요.");
+      } else if (d && d.error === "invalid_secret"){
+        S.secret = "";
+        rememberSecret("");
+        showLock("비밀번호가 맞지 않아요.");
+      } else {
+        showLock("시트에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      }
+    }, function(){
+      S.unlocking = false;
+      if (el.lockGo) el.lockGo.disabled = false;
+      showLock("연결이 안 됐어요. 인터넷 연결을 확인해 주세요.");
+    });
+  }
+  function setLoading(on){
+    S.loading = !!on;
+    if (el.spin) el.spin.hidden = !on;
+    el.btnRefresh.disabled = !!on;
+  }
+
+  /* ── 기간 ── */
+  function applyQuick(id){
+    if (id !== "today" && id !== "yesterday") id = "today";
+    var t = today();
+    var day = id === "yesterday" ? ymd(addDays(t, -1)) : ymd(t);
+    S.quick = id;
+    S.from = day;
+    S.to = day;
+    el.dFrom.value = S.from;
+    el.dTo.max = ymd(t);
+    el.dTo.value = S.to;
+  }
+  function onDateChange(){
+    var f = el.dFrom.value, t = el.dTo.value;
+    if (!f || !t){ toast("시작일과 종료일을 모두 골라 주세요."); return; }
+    if (f > t){ var tmp = f; f = t; t = tmp; toast("시작일과 종료일을 바꿔서 봤어요."); }
+    var limit = ymd(addDays(new Date(t + "T00:00:00"), -(MAX_DAYS - 1)));
+    if (spanDays(f, t) > MAX_DAYS){
+      f = limit;
+      toast("한 번에 최대 3개월(92일)까지 볼 수 있어요.");
+    }
+    S.from = f; S.to = t; S.quick = "";
+    el.dFrom.value = f; el.dTo.value = t;
+    render();
+  }
+
+  /* ── 필터 ── */
+  function inPeriod(r){
+    var k = dayKey(r.date);
+    if (!k) return false;
+    return k >= S.from && k <= S.to;
+  }
+  function matchBase(r){
+    if (!inPeriod(r)) return false;
+    if (S.status === "wait" && r.status === DONE) return false;
+    if (S.status === "done" && r.status !== DONE) return false;
+    if (S.floor !== "전체"){
+      var fl = r.floor || r.tab || "";
+      if (fl !== S.floor && r.tab !== S.floor) return false;
+    }
+    return true;
+  }
+  function matchQuery(r){
+    if (!S.q) return true;
+    var hay = ((r.name || "") + " " + (r.branch || "") + " " + (r.floor || "") + " " + (r.tab || "")).toLowerCase();
+    return hay.indexOf(S.q.toLowerCase()) >= 0;
+  }
+  function visibleRows(){
+    var out = [];
+    for (var i = 0; i < S.rows.length; i++){
+      var r = S.rows[i];
+      if (!matchBase(r) || !matchQuery(r)) continue;
+      if (S.branch && (r.branch || "") !== S.branch) continue;
+      out.push(r);
+    }
+    out.sort(function(a, b){
+      var da = String(a.date || ""), db = String(b.date || "");
+      if (da !== db) return da < db ? 1 : -1;
+      return (b.row || 0) - (a.row || 0);
+    });
+    return out;
+  }
+
+  /* ── 그리기 ── */
+  function render(){
+    renderSummary();
+    renderBanner();
+    renderUnmatched();
+    renderFloorChips();
+    renderBranchChips();
+    renderQuick();
+    renderBranchBar();
+    renderList();
+    el.periodSpan.textContent = periodText() + " · " + spanDays(S.from, S.to) + "일";
+    var stale = S.stale || S.partial;
+    el.partialNote.hidden = !stale;
+    el.partialNote.textContent = stale ? "최신 데이터를 다 받지 못했어요 · 새로고침하면 다시 시도합니다." : "";
+    if (S.loading && !S.ready) el.src.textContent = "불러오는 중…";
+    else if (S.errKind === "old") el.src.textContent = "시트 앱(Code.gs) 새 버전 필요";
+    else if (S.err) el.src.textContent = "연결 실패 · 새로고침을 눌러 주세요";
+    else el.src.textContent = "시트 연결됨 · 입금완료 처리 가능" + (S.note ? " · " + String(S.note).slice(11) : "");
+    el.panelBadge.textContent = S.ready ? (S.unmatched.length ? S.unmatched.length + "건" : "정상") : "안내";
+    el.panelBadge.className = "badge" + (S.ready && !S.unmatched.length ? " ready" : "");
+  }
+
+  function renderSummary(){
+    if (!S.rows.length && !S.ready){
+      el.sAllN.innerHTML = "–<small>건</small>"; el.sAllA.textContent = "–";
+      el.sDoneN.innerHTML = "–<small>건</small>"; el.sDoneA.textContent = "–";
+      el.sWaitN.innerHTML = "–<small>건</small>"; el.sWaitA.textContent = "–";
+      return;
+    }
+    var period = [];
+    for (var i = 0; i < S.rows.length; i++) if (inPeriod(S.rows[i])) period.push(S.rows[i]);
+    var done = 0, wait = 0, doneA = 0, waitA = 0, allA = 0;
+    for (var j = 0; j < period.length; j++){
+      var t = Number(period[j].total) || 0;
+      allA += t;
+      if (period[j].status === DONE){ done++; doneA += t; } else { wait++; waitA += t; }
+    }
+    el.sAllN.innerHTML = nums(period.length) + "<small>건</small>";
+    el.sAllA.textContent = won(allA);
+    el.sDoneN.innerHTML = nums(done) + "<small>건</small>";
+    el.sDoneA.textContent = won(doneA);
+    el.sWaitN.innerHTML = nums(wait) + "<small>건</small>";
+    el.sWaitA.textContent = won(waitA);
+  }
+
+  function renderBanner(){
+    if (!S.errKind){ el.banner.innerHTML = ""; return; }
+    if (S.errKind === "old"){
+      el.banner.innerHTML =
+        '<div class="banner"><b>시트 앱(Code.gs) 새 버전이 아직이에요</b>' +
+        "지금은 목록만 볼 수 있고, 입금완료 처리와 카뱅 알림 자동 매칭은 꺼져 있어요." +
+        "<ol><li>시트 → 확장 프로그램 → Apps Script 에 새 Code.gs 붙여넣기</li>" +
+        "<li>배포 → 배포 관리 → 수정 → 버전: 새 버전으로 다시 배포</li>" +
+        "<li>이 화면에서 다시 시도</li></ol>" +
+        '<button class="btn" data-retry type="button">다시 확인</button></div>';
+      return;
+    }
+    el.banner.innerHTML =
+      '<div class="banner"><b>시트에 연결하지 못했어요</b>' +
+      "인터넷 연결을 확인하고 <b>새로고침</b>을 눌러 주세요. 계속 안 되면 잠시 뒤 다시 시도하면 됩니다." +
+      (S.rows.length ? " 지금은 마지막으로 받은 목록을 보여줘요." : "") +
+      '<br><button class="btn" data-retry type="button">다시 시도</button>' +
+      '<span class="mono"> ' + esc(S.err) + "</span></div>";
+  }
+
+  function renderUnmatched(){
+    var n = S.unmatched.length;
+    el.uHead.textContent = "미매칭 알림 " + (n ? n + "건" : "없음");
+    el.btnClearU.disabled = !n || !S.ready;
+    el.btnClearU.textContent = S.clearArmed ? "정말 비울까요?" : "미매칭 비우기";
+    el.btnClearU.className = "btn " + (S.clearArmed ? "danger" : "ghost");
+    el.btnClearU.style.marginTop = "6px";
+    if (!n){ el.uList.innerHTML = ""; return; }
+    var html = "";
+    for (var i = 0; i < n; i++){
+      var u = S.unmatched[i] || {};
+      html += '<div class="uitem">' +
+        '<span class="u-amt mono">' + esc(u.amount ? won(u.amount) : "?") + "</span>" +
+        '<span class="u-who">' + esc(u.sender || "이름 없음") + "</span>" +
+        '<span class="u-why">' + esc(REASON[u.reason] || u.reason || "미매칭") + "</span>" +
+        "</div>";
+    }
+    el.uList.innerHTML = html;
+  }
+
+  function renderFloorChips(){
+    var html = "";
+    for (var i = 0; i < FLOORS.length; i++){
+      var f = FLOORS[i];
+      html += '<button type="button" class="chip" data-floor="' + esc(f) + '" aria-pressed="' +
+        (S.floor === f ? "true" : "false") + '">' + esc(f) + "</button>";
+    }
+    el.floorChips.innerHTML = html;
+  }
+
+  function renderBranchChips(){
+    var counts = {}, order = [], total = 0;
+    for (var i = 0; i < S.rows.length; i++){
+      var r = S.rows[i];
+      if (!inPeriod(r)) continue;
+      if (S.floor !== "전체"){
+        var fl = r.floor || r.tab || "";
+        if (fl !== S.floor && r.tab !== S.floor) continue;
+      }
+      var b = r.branch || "";
+      if (!b) continue;
+      total++;
+      if (!counts[b]){ counts[b] = 0; order.push(b); }
+      counts[b]++;
+    }
+    order.sort(function(a, b){ return counts[b] - counts[a]; });
+
+    /* 고른 층의 공식 지점은 0건이어도 먼저, 시트에 들어온 다른 지점명은 그 뒤에 */
+    var fixed = FLOOR_BRANCHES[S.floor] || null;
+    var extra = [];
+    for (var k = 0; k < order.length; k++){
+      if (fixed && fixed.indexOf(order[k]) >= 0) continue;
+      extra.push(order[k]);
+    }
+    extra.sort(function(a, b){
+      if (counts[b] !== counts[a]) return counts[b] - counts[a];
+      return a < b ? -1 : (a > b ? 1 : 0);
+    });
+    var names = fixed ? fixed.concat(extra) : extra;
+
+    var html = '<button type="button" class="chip" data-branch="" aria-pressed="' +
+      (S.branch === "" ? "true" : "false") + '">모든 지점<span class="c">' + total + "</span></button>";
+    for (var j = 0; j < names.length; j++){
+      var name = names[j];
+      var n = counts[name] || 0;
+      html += '<button type="button" class="chip' + (n ? "" : " zero") + '" data-branch="' + esc(name) + '" aria-pressed="' +
+        (S.branch === name ? "true" : "false") + '">' + esc(name) +
+        '<span class="c">' + n + "</span></button>";
+    }
+    el.branchChips.innerHTML = html;
+    if (names.length) el.branchHint.textContent = "지점을 누르면 그 지점 내역만 봐요";
+    else el.branchHint.textContent = "이 기간에 지점 기록이 없어요";
+  }
+
+  function renderQuick(){
+    var html = "";
+    for (var i = 0; i < QUICK.length; i++){
+      var q = QUICK[i];
+      html += '<button type="button" class="chip" data-quick="' + q.id + '" aria-pressed="' +
+        (S.quick === q.id ? "true" : "false") + '">' + esc(q.label) + "</button>";
+    }
+    el.quickChips.innerHTML = html;
+  }
+
+  function renderBranchBar(){
+    if (!S.branch){ el.branchBar.hidden = true; el.branchBar.innerHTML = ""; return; }
+    var done = 0, wait = 0, doneA = 0, waitA = 0;
+    for (var i = 0; i < S.rows.length; i++){
+      var r = S.rows[i];
+      if ((r.branch || "") !== S.branch) continue;
+      if (!inPeriod(r)) continue;
+      var t = Number(r.total) || 0;
+      if (r.status === DONE){ done++; doneA += t; } else { wait++; waitA += t; }
+    }
+    el.branchBar.hidden = false;
+    el.branchBar.innerHTML =
+      '<span class="bname">' + esc(S.branch) + "</span>" +
+      '<span class="bsub">' + periodText() + " · " +
+        "완료 <b>" + done + "건 " + won(doneA) + "</b> · 대기 <i>" + wait + "건 " + won(waitA) + "</i>" +
+      "</span>" +
+      '<button type="button" class="btn ghost" id="btnBackBranch">← 전체 목록</button>';
+    var back = $("btnBackBranch");
+    if (back) back.addEventListener("click", function(){ S.branch = ""; render(); });
+  }
+
+  function renderList(){
+    var shown = visibleRows();
+    var wc = 0, wA = 0;
+    for (var i = 0; i < shown.length; i++) if (shown[i].status !== DONE){ wc++; wA += Number(shown[i].total) || 0; }
+    el.listCount.textContent = (S.branch ? S.branch + " · " : "") + periodText() +
+      " · " + shown.length + "건 · 대기 " + wc + "건 " + won(wA);
+
+    if (!shown.length){
+      if (!S.ready && S.loading)
+        el.list.innerHTML = '<div class="empty">불러오는 중…</div>';
+      else if (!S.ready && S.err && !S.rows.length)
+        el.list.innerHTML = '<div class="empty">목록을 받지 못했어요.<br>새로고침을 눌러 다시 시도해 주세요.</div>';
+      else if (S.branch)
+        el.list.innerHTML = '<div class="empty">' + esc(S.branch) + ' · 이 기간에 입금 기록이 없어요.<br>' +
+          '기간을 바꾸거나 <b>모든 지점</b>을 눌러 층 전체를 볼 수 있어요.</div>';
+      else
+        el.list.innerHTML = '<div class="empty">조건에 맞는 접수가 없어요.<br>기간이나 필터를 바꿔 보세요.</div>';
+      return;
+    }
+
+    // 동명이인 구분: 같은 이름 + 같은 금액 + 입금대기 가 2건 이상인지
+    var dup = {};
+    for (var d = 0; d < shown.length; d++){
+      var s = shown[d];
+      if (s.status === DONE) continue;
+      var k = String(s.name || "").replace(/\s/g, "") + "|" + (Number(s.total) || 0);
+      dup[k] = (dup[k] || 0) + 1;
+    }
+
+    var html = "";
+    // 여러 날이 한 화면에 나올 때만 날짜 구분선을 넣는다 (12월 10일 (목))
+    var daySeen = {}, dayCount = 0;
+    for (var c = 0; c < shown.length; c++){
+      var kc = dayKey(shown[c].date);
+      if (!kc) continue;
+      if (!daySeen[kc]){ daySeen[kc] = 0; dayCount++; }
+      daySeen[kc]++;
+    }
+    var multiDay = dayCount > 1, lastDay = "";
+
+    for (var j = 0; j < shown.length; j++){
+      var r = shown[j];
+      var dayKeyR = dayKey(r.date);
+      if (multiDay && dayKeyR !== lastDay){
+        html += '<div class="daysep"><span class="d">' + dayLabel(dayKeyR) +
+          '</span><span class="line"></span><span class="n">' + daySeen[dayKeyR] + "건</span></div>";
+        lastDay = dayKeyR;
+      }
+      var isDone = r.status === DONE;
+      var key = r.tab + ":" + r.row;
+      var busy = !!S.busy[key];
+      var bits = [];
+      if (r.qty) bits.push("수량 " + nums(r.qty) + "개");
+      if (r.remoteCount) bits.push("도서산간 " + nums(r.remoteCount) + "건");
+      var meta = '<span class="mono">' + esc(shortDate(r.date)) + "</span>";
+      if (bits.length) meta += '<span class="dot">·</span>' + bits.join('<span class="dot">·</span>');
+      if (r.partial) meta += ' <span class="warn">· 확인 필요</span>';
+      var dk = String(r.name || "").replace(/\s/g, "") + "|" + (Number(r.total) || 0);
+      if (!isDone && dup[dk] > 1) meta += ' <span class="warn">· 같은 이름·금액 ' + dup[dk] + "건</span>";
+
+      var br = r.branch
+        ? '<button type="button" class="br" data-branch="' + esc(r.branch) + '">' + esc(r.branch) + "</button>"
+        : '<span class="br muted">지점 없음</span>';
+
+      html += '<div class="card' + (isDone ? " done" : "") + '">' +
+        '<div class="who"><b>' + esc(r.name || "이름 없음") + "</b>" + br +
+          '<span class="fl">' + esc(r.floor || r.tab || "") + "</span>" +
+          '<span class="lead"></span></div>' +
+        '<div class="amt mono">' + won(r.total) + "</div>" +
+        '<div class="meta">' + meta + "</div>" +
+        '<div class="acts">' +
+          '<button type="button" class="btn state ' + (isDone ? "done" : "wait") + '" data-act="toggle" data-tab="' +
+            esc(r.tab) + '" data-row="' + esc(r.row) + '" data-status="' + (isDone ? WAIT : DONE) + '"' +
+            ' aria-label="' + (isDone ? "입금완료 · 누르면 입금대기로 바뀝니다" : "입금대기 · 누르면 입금완료로 바뀝니다") + '"' +
+            (busy || !S.ready ? " disabled" : "") + ">" +
+            (busy ? "바꾸는 중…" : (isDone ? "입금완료" : "입금대기")) +
+          "</button></div></div>";
+    }
+    el.list.innerHTML = html;
+  }
+
+  /* ── 상태 바꾸기 ── */
+  function setStatus(tab, row, status){
+    var key = tab + ":" + row;
+    if (S.busy[key]) return;
+    if (!S.ready){
+      toast(S.errKind === "old"
+        ? "시트 앱 새 버전을 배포하면 쓸 수 있어요."
+        : "지금은 시트에 연결되어 있지 않아 바꿀 수 없어요. 새로고침 해 주세요.");
+      return;
+    }
+    S.busy[key] = true;
+    renderList();
+    apiPost({ action: "set_status", tab: tab, row: Number(row), status: status }).then(function(d){
+      delete S.busy[key];
+      if (d && d.ok){
+        for (var i = 0; i < S.rows.length; i++){
+          if (S.rows[i].tab === tab && Number(S.rows[i].row) === Number(row)){ S.rows[i].status = status; break; }
+        }
+        toast(status === DONE ? "입금완료로 바꿨어요." : "입금대기로 되돌렸어요.");
+      } else {
+        toast((d && d.message) || (d && d.error ? "바꾸지 못했어요 (" + d.error + ")" : "바꾸지 못했어요."));
+      }
+      render();
+    }).catch(function(){
+      delete S.busy[key];
+      toast("연결이 끊겼어요. 다시 시도해 주세요.");
+      render();
+    });
+  }
+
+  /* ── 카뱅 알림 테스트 ── */
+  function testPush(){
+    var text = (el.pushText.value || "").trim();
+    if (!text){ toast("알림 문구를 넣어 주세요."); return; }
+    el.btnPush.disabled = true;
+    el.pushResult.hidden = false;
+    el.pushResult.className = "result";
+    el.pushResult.textContent = "맞춰 보는 중…";
+    apiPost({ action: "bank_push", text: text }).then(function(d){
+      el.btnPush.disabled = false;
+      if (!d || !d.ok){
+        el.pushResult.className = "result no";
+        el.pushResult.textContent = (d && d.message) || "처리하지 못했어요.";
+        return;
+      }
+      if (d.matched){
+        el.pushResult.className = "result ok";
+        el.pushResult.textContent = "자동 매칭됨 · " + d.tab + " " + d.row + "행 / " +
+          (d.sender || d.name) + " " + won(d.amount) + (d.date ? " (접수 " + shortDate(d.date) + ")" : "");
+        refresh(true);
+      } else if (d.ignored){
+        el.pushResult.className = "result";
+        el.pushResult.textContent = "출금 알림이라 건너뜁니다.";
+      } else {
+        el.pushResult.className = "result no";
+        el.pushResult.textContent = "매칭 안 됨 · " + (REASON[d.reason] || d.reason || "사유 없음") +
+          (d.amount ? " (" + won(d.amount) + (d.sender ? " / " + d.sender : "") + ")" : "");
+        refresh(true);
+      }
+    }).catch(function(){
+      el.btnPush.disabled = false;
+      el.pushResult.className = "result no";
+      el.pushResult.textContent = "연결이 끊겼어요.";
+    });
+  }
+
+  function clearUnmatched(){
+    if (!S.clearArmed){
+      S.clearArmed = true;
+      renderUnmatched();
+      clearTimeout(S.clearTimer);
+      S.clearTimer = setTimeout(function(){ S.clearArmed = false; renderUnmatched(); }, 3500);
+      return;
+    }
+    S.clearArmed = false;
+    clearTimeout(S.clearTimer);
+    apiPost({ action: "clear_unmatched" }).then(function(d){
+      if (d && d.ok){ S.unmatched = []; toast("미매칭 알림을 비웠어요."); }
+      else toast((d && d.message) || "비우지 못했어요.");
+      render();
+    }).catch(function(){ toast("연결이 끊겼어요."); renderUnmatched(); });
+  }
+
+  function refresh(silent){
+    if (S.locked) return null;                 // 잠금 화면에서는 조회하지 않는다
+    setLoading(true);
+    render();
+    return apiGet().then(function(d){
+      if (d && d.ok === false && d.error === "invalid_secret"){    // 비밀번호가 없거나 틀림
+        S.secret = "";
+        rememberSecret("");
+        S.ready = false; S.err = ""; S.errKind = "";
+        setLoading(false);
+        showLock(S.rows.length ? "" : "비밀번호를 입력해 주세요.");
+        return;
+      }
+      if (!d || d.ok === false || !Array.isArray(d.rows)){     // 목록 기능이 없는 옛 배포본
+        S.errKind = "old";
+        S.err = (d && d.error) ? String(d.error) : "old_version";
+        S.ready = false;
+        S.stale = S.rows.length > 0;
+        return;
+      }
+      applyData(d);
+      S.ready = true; S.err = ""; S.errKind = ""; S.stale = false;
+      if (S.quick) applyQuick(S.quick);     // 기간 버튼은 그대로 두고 값만 최신으로
+    }, function(e){
+      S.err = String((e && e.message) || e || "network");
+      S.errKind = "net";
+      S.ready = false;
+      S.stale = S.rows.length > 0;
+    }).then(function(){
+      if (S.locked) return;
+      setLoading(false);
+      render();
+      if (silent) return;
+      if (S.errKind === "old") toast("시트 앱(Code.gs) 새 버전을 배포해 주세요.");
+      else if (S.err) toast("연결이 안 됐어요. 다시 시도해 주세요.");
+      else toast("최신 상태로 맞췄어요.");
+    });
+  }
+
+  /* ── 이벤트 ── */
+  el.panelToggle.addEventListener("click", function(){
+    var open = el.panelBody.hidden;
+    el.panelBody.hidden = !open;
+    el.panelToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    el.panelChev.textContent = open ? "▴" : "▾";
+  });
+
+  document.querySelector(".seg").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-status]");
+    if (!b) return;
+    S.status = b.getAttribute("data-status");
+    var btns = this.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", btns[i] === b ? "true" : "false");
+    renderList();
+  });
+
+  el.floorChips.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-floor]");
+    if (!b) return;
+    S.floor = b.getAttribute("data-floor");
+    S.branch = "";
+    renderFloorChips();
+    renderBranchChips();
+    renderBranchBar();
+    renderList();
+  });
+
+  el.branchChips.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-branch]");
+    if (!b) return;
+    S.branch = b.getAttribute("data-branch") || "";
+    renderBranchChips();
+    renderBranchBar();
+    renderList();
+    if (S.branch) toast(S.branch + " 내역만 보고 있어요.");
+  });
+
+  el.quickChips.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-quick]");
+    if (!b) return;
+    applyQuick(b.getAttribute("data-quick"));
+    render();
+  });
+
+  el.dFrom.addEventListener("change", onDateChange);
+  el.dTo.addEventListener("change", onDateChange);
+
+  el.btnReset.addEventListener("click", function(){
+    S.status = "all"; S.floor = "전체"; S.branch = ""; S.q = "";
+    el.q.value = "";
+    var segs = document.querySelectorAll(".seg button");
+    for (var i = 0; i < segs.length; i++) segs[i].setAttribute("aria-pressed", segs[i].getAttribute("data-status") === "all" ? "true" : "false");
+    applyQuick("today");
+    render();
+  });
+
+  el.q.addEventListener("input", function(){
+    S.q = this.value.trim();
+    renderList();
+  });
+
+  el.list.addEventListener("click", function(e){
+    var br = e.target.closest("button.br[data-branch]");
+    if (br){
+      S.branch = br.getAttribute("data-branch");
+      renderBranchChips();
+      renderBranchBar();
+      renderList();
+      toast(S.branch + " 내역만 보고 있어요.");
+      return;
+    }
+    var b = e.target.closest("button[data-act=toggle]");
+    if (!b || b.disabled) return;
+    setStatus(b.getAttribute("data-tab"), Number(b.getAttribute("data-row")), b.getAttribute("data-status"));
+  });
+
+  el.btnPush.addEventListener("click", testPush);
+  el.pushText.addEventListener("keydown", function(e){ if (e.key === "Enter") testPush(); });
+  el.btnClearU.addEventListener("click", clearUnmatched);
+  el.btnRefresh.addEventListener("click", function(){ refresh(false); });
+  if (el.lockGo) el.lockGo.addEventListener("click", tryUnlock);
+  if (el.lockPw) el.lockPw.addEventListener("keydown", function(e){ if (e.key === "Enter") tryUnlock(); });
+  if (el.btnLock) el.btnLock.addEventListener("click", function(){
+    rememberSecret("");
+    S.secret = "";
+    S.rows = []; S.unmatched = []; S.ready = false; S.err = ""; S.errKind = "";
+    showLock("");
+    render();
+    toast("잠갔어요. 다시 열려면 비밀번호를 입력해 주세요.");
+  });
+  el.banner.addEventListener("click", function(e){
+    var b = (e.target && e.target.closest) ? e.target.closest("[data-retry]") : null;
+    if (b) refresh(false);
+  });
+
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden) refresh(true);
+  });
+
+  /* ── 시작 ── */
+  applyQuick("today");   // 기본은 오늘 하루
+  el.dFrom.min = ymd(addDays(today(), -(MAX_DAYS - 1)));
+  el.dTo.max = ymd(today());
+  if (el.urlNote) el.urlNote.textContent = SHEET_URL;
+  S.secret = storedSecret();               // 지난번에 저장한 비밀번호(없으면 잠금 확인부터)
+  render();                                // 먼저 "불러오는 중…" 상태를 그린다
+  refresh(true);                           // 시트 웹 앱에서 목록을 받아온다 (실패해도 앱은 뜸)
+})();
+</script>
+</body>
+</html>

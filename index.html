@@ -696,6 +696,24 @@
     S.partial = !!d.cache_partial;
   }
 
+  /* 지금 목록에서 그 줄 찾기 — set_status·delete_row 에 "그 때 보던 내역"(이름·일시)을
+     함께 보내, 그 사이 시트에서 줄이 밀렸거나 다른 사람 내역으로 바뀌었는지 서버가 알 수 있게 한다. */
+  function rowBy(tab, row){
+    for (var i = 0; i < S.rows.length; i++){
+      var r = S.rows[i];
+      if (r.tab === tab && Number(r.row) === Number(row)) return r;
+    }
+    return null;
+  }
+  /* 요청에 실을 대조용 값 (모르면 안 실어서 구형 서버에서도 그대로 동작) */
+  function identOf(tab, row){
+    var r = rowBy(tab, row), out = {};
+    if (r && r.name) out.name = String(r.name);
+    if (r && r.date) out.date = String(r.date);
+    return out;
+  }
+  var ROW_CHANGED = "다른 곳에서 내역이 바뀌어 목록을 새로 불러왔어요.";
+
   /* ── 시트 웹 앱 통신 ──
      · 목록: GET  SHEET_URL + "?action=list"   (cache: no-store)
      · 쓰기: POST SHEET_URL, Content-Type: text/plain
@@ -1306,8 +1324,10 @@
         : "지금은 시트에 연결되어 있지 않아 삭제할 수 없어요.");
       return;
     }
+    var r = rowBy(String(tab || ""), Number(row) || 0);
     S.delTarget = { tab: String(tab || ""), row: Number(row) || 0,
-                    name: String(name || ""), amount: Number(amount) || 0 };
+                    name: String(name || ""), amount: Number(amount) || 0,
+                    date: r ? String(r.date || "") : "" };
     if (el.confirmText){
       el.confirmText.textContent = (S.delTarget.name || "이름 없음") + " · " + won(S.delTarget.amount);
     }
@@ -1347,7 +1367,10 @@
     }
     S.deleting = true;
     if (el.btnConfirmDel){ el.btnConfirmDel.disabled = true; el.btnConfirmDel.textContent = "삭제 중…"; }
-    apiPost({ action: "delete_row", tab: t.tab, row: Number(t.row) }).then(function(d){
+    var req = { action: "delete_row", tab: t.tab, row: Number(t.row) };
+    if (t.name) req.name = t.name;          // 그 때 보던 이름·일시 — 시트와 다르면 서버가 지우지 않는다
+    if (t.date) req.date = t.date;
+    apiPost(req).then(function(d){
       S.deleting = false;
       if (el.btnConfirmDel){ el.btnConfirmDel.disabled = false; el.btnConfirmDel.textContent = "삭제"; }
       if (d && d.ok && d.deleted){
@@ -1362,6 +1385,9 @@
         closeConfirm();
         if (d && d.error === "invalid_secret"){
           toast("비밀번호가 맞지 않아 삭제하지 못했어요.");
+          refresh(true);
+        } else if (d && d.error === "row_changed"){
+          toast(ROW_CHANGED);
           refresh(true);
         } else if (d && d.error === "empty_row"){
           toast("이미 지워진 내역이에요. 목록을 새로 불러왔어요.");
@@ -1394,13 +1420,21 @@
     }
     S.busy[key] = true;
     renderList();
-    apiPost({ action: "set_status", tab: tab, row: Number(row), status: status }).then(function(d){
+    var req = { action: "set_status", tab: tab, row: Number(row), status: status };
+    var id = identOf(tab, Number(row));     // 그 때 보던 이름·일시 — 시트와 다르면 서버가 바꾸지 않는다
+    if (id.name) req.name = id.name;
+    if (id.date) req.date = id.date;
+    apiPost(req).then(function(d){
       delete S.busy[key];
       if (d && d.ok){
         for (var i = 0; i < S.rows.length; i++){
           if (S.rows[i].tab === tab && Number(S.rows[i].row) === Number(row)){ S.rows[i].status = status; break; }
         }
         toast(status === DONE ? "입금완료로 바꿨어요." : "입금대기로 되돌렸어요.");
+      } else if (d && d.error === "row_changed"){
+        toast(ROW_CHANGED);
+        refresh(true);
+        return;
       } else {
         toast((d && d.message) || (d && d.error ? "바꾸지 못했어요 (" + d.error + ")" : "바꾸지 못했어요."));
       }

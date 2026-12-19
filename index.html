@@ -221,6 +221,10 @@
   .chip.zero .c{ color:var(--ink3); }
   .chip[aria-pressed=true]{ background:var(--ink); color:var(--card); border-color:var(--ink); border-style:solid; }
   .chip[aria-pressed=true] .c{ color:var(--card); opacity:.7; }
+  /* 카뱅 미매치(자동 기록) 지점 칩은 에메랄드로 구분 */
+  .chip.bank{ color:var(--brand); border-color:var(--brand); }
+  .chip.bank[aria-pressed=true]{ background:var(--brand); color:var(--brand-ink); border-color:var(--brand); }
+  .chip.bank[aria-pressed=true] .c{ color:var(--brand-ink); opacity:.75; }
   .lbl-row{ display:flex; align-items:center; gap:5px; padding:0 1px; }
   .lbl-row .t{ font-size:11.5px; font-weight:700; color:var(--ink3); white-space:nowrap; }
   .lbl-row .r{ margin-left:auto; font-size:11px; color:var(--ink3); white-space:nowrap; }
@@ -262,6 +266,8 @@
   }
   .br:hover{ border-color:var(--ink3); }
   .br.muted{ color:var(--ink3); border-style:dashed; cursor:default; }
+  /* 카뱅 알림이 매칭되지 않아 기타 탭에 자동 기록된 줄 — 한눈에 구분되게 */
+  .br.bank{ color:var(--brand); border-color:var(--brand); font-weight:800; }
   .amt{ font-size:clamp(15.5px,4.4vw,18px); font-weight:700; letter-spacing:-0.02em; white-space:nowrap; text-align:right; }
   .card.done .amt{ color:var(--done); }
   .meta{ grid-column:1 / -1; margin-top:2px; font-size:12px; color:var(--ink2); word-break:keep-all; min-width:0; }
@@ -547,6 +553,9 @@
   var LS_KEY = "logen_admin_secret";
   var ADMIN_ACTIONS = { set_status: 1, clear_unmatched: 1, delete_row: 1 };
   var FLOORS = ["전체", "3층", "6층", "7층", "8층", "9층", "19층", "20층", "21층", "기타"];
+  /* 카뱅 알림이 입금대기와 매칭되지 않았을 때 Code.gs 가 기타 탭에 자동 기록하는 지점 라벨 */
+  var BANK_ETC_BRANCH = "카뱅 미매치";
+  function isBankEtc(r){ return String((r && r.branch) || "") === BANK_ETC_BRANCH; }
   /* 공식 층·지점 목록 — parcel-pay-pwa/index.html 의 BRANCHES 와 같게 유지한다.
      층을 고르면 이 지점들은 그 기간 입금이 0건이어도 항상 칩으로 보여 주고,
      시트에 들어온 다른 지점명은 고정 목록 뒤에 이어 붙인다. */
@@ -1054,7 +1063,7 @@
     for (var j = 0; j < names.length; j++){
       var name = names[j];
       var n = counts[name] || 0;
-      html += '<button type="button" class="chip' + (n ? "" : " zero") + '" data-branch="' + esc(name) + '" aria-pressed="' +
+      html += '<button type="button" class="chip' + (n ? "" : " zero") + (name === BANK_ETC_BRANCH ? " bank" : "") + '" data-branch="' + esc(name) + '" aria-pressed="' +
         (S.branch === name ? "true" : "false") + '">' + esc(name) +
         '<span class="c">' + n + "</span></button>";
     }
@@ -1164,7 +1173,7 @@
       if (!isDone && dup[dk] > 1) meta += ' <span class="warn">· 같은 이름·금액 ' + dup[dk] + "건</span>";
 
       var br = r.branch
-        ? '<button type="button" class="br" data-branch="' + esc(r.branch) + '">' + esc(r.branch) + "</button>"
+        ? '<button type="button" class="br' + (isBankEtc(r) ? " bank" : "") + '" data-branch="' + esc(r.branch) + '">' + esc(r.branch) + "</button>"
         : '<span class="br muted">지점 없음</span>';
 
       var openNow = S.openSwipe === key;
@@ -1472,7 +1481,8 @@
       } else {
         el.pushResult.className = "result no";
         el.pushResult.textContent = "매칭 안 됨 · " + (REASON[d.reason] || d.reason || "사유 없음") +
-          (d.amount ? " (" + won(d.amount) + (d.sender ? " / " + d.sender : "") + ")" : "");
+          (d.amount ? " (" + won(d.amount) + (d.sender ? " / " + d.sender : "") + ")" : "") +
+          (d.etc ? " · 기타 " + d.etc.row + "행에 기록" : "");
         refresh(true);
       }
     }).catch(function(){

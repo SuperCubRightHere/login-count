@@ -237,6 +237,37 @@
   .dateRow .tilde{ flex:none; color:var(--ink3); font-size:11px; }
   .dateRow .btns{ flex:none; display:flex; gap:4px; }
 
+  /* ── 지점별 총 금액 (초기화 바로 아래 요약) ── */
+  .branchTotals{
+    min-width:0; display:flex; flex-direction:column; gap:5px;
+    background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:8px 9px 7px; box-shadow:var(--shadow);
+  }
+  .bt-head{ display:flex; align-items:baseline; gap:6px; min-width:0; }
+  .bt-title{ flex:none; font-size:12px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; }
+  .bt-sum{ margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; color:var(--ink2); }
+  .bt-sum b{ color:var(--ink); font-weight:800; }
+  .bt-list{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; min-width:0; }
+  .bt-item{
+    appearance:none; -webkit-appearance:none; font-family:inherit; text-align:left;
+    min-width:0; overflow:hidden; display:flex; flex-direction:column; gap:1px;
+    background:var(--paper); color:var(--ink); border:1px solid transparent; border-radius:7px;
+    padding:5px 7px 4px; cursor:pointer;
+  }
+  .bt-item.static{ cursor:default; }
+  .bt-item:active:not(.static){ transform:translateY(1px); }
+  .bt-top{ display:flex; align-items:baseline; gap:4px; min-width:0; }
+  .bt-name{ flex:0 1 auto; min-width:0; font-size:12px; font-weight:700; letter-spacing:-0.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bt-c{ flex:none; font-size:10.5px; color:var(--ink3); white-space:nowrap; }
+  .bt-amt{ display:block; min-width:0; font-size:13px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; }
+  .bt-item.bank{ color:var(--brand); border-color:var(--brand); }
+  .bt-item.bank .bt-c{ opacity:.8; color:var(--brand); }
+  .bt-item[aria-pressed=true]{ background:var(--ink); color:var(--card); border-color:var(--ink); }
+  .bt-item[aria-pressed=true] .bt-c{ color:var(--card); opacity:.7; }
+  .bt-item.bank[aria-pressed=true]{ background:var(--brand); color:var(--brand-ink); border-color:var(--brand); }
+  .bt-item.bank[aria-pressed=true] .bt-c{ color:var(--brand-ink); opacity:.75; }
+  .bt-empty{ font-size:11.5px; color:var(--ink3); padding:2px 1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
   /* ── 지점 보기 막대 ── */
   .branchBar{
     display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;
@@ -373,6 +404,7 @@
 
   @media (min-width:700px){
     body{ padding:calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
+    .bt-list{ grid-template-columns:repeat(3,minmax(0,1fr)); }
     .list{ display:grid; grid-template-columns:1fr 1fr; align-items:start; }
     .sums{ gap:9px; }
     .sum .v{ font-size:21px; }
@@ -505,6 +537,7 @@
           <button class="btn ghost" id="btnReset" type="button">초기화</button>
         </div>
       </div>
+      <div class="branchTotals" id="branchTotals" aria-label="지점별 총 금액"></div>
     </div>
 
     <div class="branchBar" id="branchBar" hidden></div>
@@ -558,6 +591,8 @@
   var FLOORS = ["전체", "3층", "6층", "7층", "8층", "9층", "19층", "20층", "21층", "기타"];
   /* 카뱅 알림이 입금대기와 매칭되지 않았을 때 Code.gs 가 기타 탭에 자동 기록하는 지점 라벨 */
   var BANK_ETC_BRANCH = "카뱅 미매치";
+  /* 지점별 총 금액에서 지점이 비어 있는 줄을 묶는 이름 (누를 수 없는 칸) */
+  var NO_BRANCH = "지점 없음";
   function isBankEtc(r){ return String((r && r.branch) || "") === BANK_ETC_BRANCH; }
   /* 공식 층·지점 목록 — parcel-pay-pwa/index.html 의 BRANCHES 와 같게 유지한다.
      층을 고르면 이 지점들은 그 기간 입금이 0건이어도 항상 칩으로 보여 주고,
@@ -605,7 +640,7 @@
     panelToggle: $("panelToggle"), panelBody: $("panelBody"), panelBadge: $("panelBadge"), panelChev: $("panelChev"),
     banner: $("bannerBox"), pushText: $("pushText"), btnPush: $("btnPush"), pushResult: $("pushResult"),
     uHead: $("uHead"), uList: $("uList"), btnClearU: $("btnClearU"),
-    floorChips: $("floorChips"), branchChips: $("branchChips"), branchHint: $("branchHint"),
+    floorChips: $("floorChips"), branchChips: $("branchChips"), branchHint: $("branchHint"), branchTotals: $("branchTotals"),
     quickChips: $("quickChips"), dFrom: $("dFrom"), dTo: $("dTo"), periodSpan: $("periodSpan"),
     branchBar: $("branchBar"), q: $("q"), listCount: $("listCount"), partialNote: $("partialNote"), list: $("list"),
     toast: $("toast"), btnRefresh: $("btnRefresh"), btnReset: $("btnReset"), urlNote: $("urlNote"), spin: $("spin"),
@@ -920,6 +955,7 @@
     renderBranchChips();
     renderQuick();
     renderBranchBar();
+    renderBranchTotals();
     renderList();
     el.periodSpan.textContent = periodText() + " · " + spanDays(S.from, S.to) + "일";
     var stale = S.stale || S.partial;
@@ -1104,6 +1140,59 @@
       '<button type="button" class="btn ghost" id="btnBackBranch">← 전체 목록</button>';
     var back = $("btnBackBranch");
     if (back) back.addEventListener("click", function(){ S.branch = ""; render(); });
+  }
+
+  /* ── 지점별 총 금액 (초기화 바로 아래)
+     기간(S.from~S.to)·층·상태·검색어(S.q)에 맞는 내역을 지점별로 묶어 합계를 낸다.
+     S.branch 는 묶는 기준에 넣지 않는다 — 지점 하나를 골라 봐도 다른 지점 금액은 그대로 보이고,
+     고른 지점만 강조해 다시 누르면 풀린다. */
+  function branchTotalsOf(){
+    var by = {}, order = [], n = 0, a = 0;
+    for (var i = 0; i < S.rows.length; i++){
+      var r = S.rows[i];
+      if (!matchBase(r) || !matchQuery(r)) continue;
+      var name = r.branch || NO_BRANCH;
+      var t = Number(r.total) || 0;
+      if (!by[name]){ by[name] = { name: name, n: 0, a: 0, bank: isBankEtc(r) }; order.push(name); }
+      by[name].n++; by[name].a += t;
+      n++; a += t;
+    }
+    order.sort(function(x, y){
+      var bx = by[x], cy = by[y];
+      if (cy.a !== bx.a) return cy.a - bx.a;      // 금액 큰 순
+      if (cy.n !== bx.n) return cy.n - bx.n;      // 같으면 건수 많은 순
+      return x < y ? -1 : (x > y ? 1 : 0);        // 그래도 같으면 지점명 가나다순
+    });
+    var list = [];
+    for (var k = 0; k < order.length; k++) list.push(by[order[k]]);
+    return { list: list, n: n, a: a };
+  }
+
+  function renderBranchTotals(){
+    if (!el.branchTotals) return;
+    if (!S.ready && !S.rows.length){ el.branchTotals.hidden = true; el.branchTotals.innerHTML = ""; return; }
+    var d = branchTotalsOf();
+    el.branchTotals.hidden = false;
+    var html = '<div class="bt-head"><span class="bt-title">지점별 총 금액</span>' +
+      '<span class="bt-sum mono">총 ' + nums(d.n) + '건 · <b>' + won(d.a) + '</b></span></div>';
+    if (!d.list.length){
+      el.branchTotals.innerHTML = html + '<div class="bt-empty">이 조건에 맞는 내역이 없어요</div>';
+      return;
+    }
+    html += '<div class="bt-list">';
+    for (var i = 0; i < d.list.length; i++){
+      var x = d.list[i];
+      var inner = '<span class="bt-top"><span class="bt-name">' + esc(x.name) + '</span>' +
+        '<span class="bt-c">' + nums(x.n) + '건</span></span>' +
+        '<span class="bt-amt mono">' + won(x.a) + '</span>';
+      if (x.name === NO_BRANCH){
+        html += '<span class="bt-item static">' + inner + '</span>';
+      } else {
+        html += '<button type="button" class="bt-item' + (x.bank ? " bank" : "") + '" data-branch="' + esc(x.name) +
+          '" aria-pressed="' + (S.branch === x.name ? "true" : "false") + '">' + inner + '</button>';
+      }
+    }
+    el.branchTotals.innerHTML = html + '</div>';
   }
 
   function renderList(){
@@ -1574,6 +1663,7 @@
     S.status = b.getAttribute("data-status");
     var btns = this.querySelectorAll("button");
     for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", btns[i] === b ? "true" : "false");
+    renderBranchTotals();
     renderList();
   });
 
@@ -1585,6 +1675,7 @@
     renderFloorChips();
     renderBranchChips();
     renderBranchBar();
+    renderBranchTotals();
     renderList();
   });
 
@@ -1594,6 +1685,21 @@
     S.branch = b.getAttribute("data-branch") || "";
     renderBranchChips();
     renderBranchBar();
+    renderBranchTotals();
+    renderList();
+    if (S.branch) toast(S.branch + " 내역만 보고 있어요.");
+  });
+
+  /* 지점별 총 금액 칸을 누르면 그 지점만 보기로 전환, 다시 누르면 해제 */
+  el.branchTotals.addEventListener("click", function(e){
+    var b = (e.target && e.target.closest) ? e.target.closest("button[data-branch]") : null;
+    if (!b) return;
+    var name = b.getAttribute("data-branch") || "";
+    if (!name) return;
+    S.branch = (S.branch === name) ? "" : name;
+    renderBranchChips();
+    renderBranchBar();
+    renderBranchTotals();
     renderList();
     if (S.branch) toast(S.branch + " 내역만 보고 있어요.");
   });
@@ -1619,6 +1725,7 @@
 
   el.q.addEventListener("input", function(){
     S.q = this.value.trim();
+    renderBranchTotals();
     renderList();
   });
 
@@ -1635,6 +1742,7 @@
       S.branch = br.getAttribute("data-branch");
       renderBranchChips();
       renderBranchBar();
+      renderBranchTotals();
       renderList();
       toast(S.branch + " 내역만 보고 있어요.");
       return;

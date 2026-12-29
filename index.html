@@ -45,7 +45,10 @@
     font-size:14px; line-height:1.45; letter-spacing:-0.005em;
     padding:calc(10px + env(safe-area-inset-top)) 11px calc(28px + env(safe-area-inset-bottom));
     -webkit-font-smoothing:antialiased;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   }
+  /* 입력칸만 글자 선택·커서 이동을 허용하고, 나머지 글씨는 길게 눌러도 선택·구글 검색이 뜨지 않게 한다 */
+  input,textarea{-webkit-user-select:text;user-select:text}
   .wrap{ max-width:620px; margin:0 auto; display:flex; flex-direction:column; gap:8px; }
   .mono{ font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; font-variant-numeric:tabular-nums; }
   /* hidden 은 어디서든 확실히 감춘다 (버튼·페이지 전환) */
